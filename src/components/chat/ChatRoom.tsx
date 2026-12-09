@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { markRead } from '@/app/chat/actions';
+import { loadRecentMessages } from '@/lib/chat/load';
 import { toChatItems, type ChatMessageRow } from '@/lib/chat/view';
 import { todayJST } from '@/lib/date';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
@@ -31,23 +32,43 @@ export function ChatRoom({
 
   const items = toChatItems(rows, meId, todayJST());
 
-  // 開いたとき
-  useEffect(() => {
-    void markRead(classId);
+  // 既読にする。1 秒に 1 回まで（間に来た分は最後にまとめて 1 回）
+  const lastMark = useRef(0);
+  const markTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const requestMarkRead = useCallback(() => {
+    const wait = lastMark.current + 1000 - Date.now();
+    if (wait <= 0) {
+      lastMark.current = Date.now();
+      void markRead(classId);
+    } else if (!markTimer.current) {
+      markTimer.current = setTimeout(() => {
+        markTimer.current = null;
+        lastMark.current = Date.now();
+        void markRead(classId);
+      }, wait);
+    }
   }, [classId]);
 
-  // Realtime
+  useEffect(() => {
+    requestMarkRead();
+    return () => {
+      if (markTimer.current) clearTimeout(markTimer.current);
+      markTimer.current = null;
+    };
+  }, [requestMarkRead]);
+
+  // Realtime。同じ topic は使い回されて、閉じかけのチャンネルを掴むので、毎回別の名前にする
   useEffect(() => {
     const supabase = getBrowserSupabase();
     const channel = supabase
-      .channel('chat:' + classId)
+      .channel(`chat:${classId}:${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: 'class_id=eq.' + classId },
         (payload) => {
           const row = payload.new as ChatMessageRow;
           setRows((prev) => (prev.some((r) => r.id === row.id) ? prev : [...prev, row]));
-          void markRead(classId);
+          if (row.sender_id !== meId) requestMarkRead();
         },
       )
       .on(
@@ -64,11 +85,25 @@ export function ChatRoom({
         if (!id) return;
         setRows((prev) => (prev.some((r) => r.id === id) ? prev.filter((r) => r.id !== id) : prev));
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return;
+        // 描画から購読までの間や、切れていた間に届かなかった分を取り直す
+        void loadRecentMessages(supabase, classId).then((fetched) => {
+          if (fetched.length === 0) return;
+          const oldest = Math.min(...fetched.map((r) => Date.parse(r.created_at)));
+          const ids = new Set(fetched.map((r) => r.id));
+          setRows((prev) => {
+            // 取得範囲より古い分は残し、範囲内で取れなかった分（削除済み）は捨てる
+            const kept = prev.filter((r) => Date.parse(r.created_at) < oldest && !ids.has(r.id));
+            return [...kept, ...fetched];
+          });
+          if (fetched.some((r) => r.sender_id !== meId)) requestMarkRead();
+        });
+      });
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [classId]);
+  }, [classId, meId, requestMarkRead]);
 
   // 添付の URL をまとめて取る
   useEffect(() => {
@@ -100,6 +135,25 @@ export function ChatRoom({
   }, []);
 
   // 最初は一番下へ。新着は一番下付近にいるときだけ追いかける
+  const scrollToBottom = useCallback(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, []);
+  const onImageLoad = useCallback(() => {
+    if (stickToBottom.current) scrollToBottom();
+  }, [scrollToBottom]);
+  const onSent = useCallback(
+    (row: ChatMessageRow | undefined) => {
+      stickToBottom.current = true;
+      if (row) setRows((prev) => (prev.some((r) => r.id === row.id) ? prev : [...prev, row]));
+      requestAnimationFrame(scrollToBottom);
+    },
+    [scrollToBottom],
+  );
+  const onDeleted = useCallback((id: string) => {
+    setRows((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
   const first = useRef(true);
   const lastId = items[items.length - 1]?.id;
   useLayoutEffect(() => {
@@ -121,6 +175,8 @@ export function ChatRoom({
                 key={item.id}
                 item={item}
                 url={item.attachment ? urls[item.attachment.path] : undefined}
+                onDeleted={onDeleted}
+                onImageLoad={onImageLoad}
               />
             ))}</ul>
         )}
@@ -130,7 +186,7 @@ export function ChatRoom({
           このクラスは終了しています
         </p>
       ) : (
-        <Composer classId={classId} />
+        <Composer classId={classId} onSent={onSent} />
       )}
     </div>
   );

@@ -4,11 +4,18 @@ import { useRef, useState } from 'react';
 import { sendMessage } from '@/app/chat/actions';
 import { shouldShrink, shrinkImage } from '@/lib/chat/image';
 import { buildAttachmentPath, checkFile } from '@/lib/chat/validation';
+import type { ChatMessageRow } from '@/lib/chat/view';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
 
 const SEND_ERROR = '送れませんでした。もう一度お試しください';
 
-export function Composer({ classId }: { classId: string }) {
+export function Composer({
+  classId,
+  onSent,
+}: {
+  classId: string;
+  onSent: (row: ChatMessageRow | undefined) => void;
+}) {
   const [body, setBody] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,6 +53,7 @@ export function Composer({ classId }: { classId: string }) {
         return;
       }
       setBody('');
+      onSent(result.row);
     } catch {
       if (uploadedPath) await supabase.storage.from('chat-files').remove([uploadedPath]);
       setError(SEND_ERROR);

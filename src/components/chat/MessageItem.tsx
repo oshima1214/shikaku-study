@@ -4,7 +4,17 @@ import { useState } from 'react';
 import { deleteMessage } from '@/app/chat/actions';
 import type { ChatItem } from '@/lib/chat/view';
 
-export function MessageItem({ item, url }: { item: ChatItem; url: string | undefined }) {
+export function MessageItem({
+  item,
+  url,
+  onDeleted,
+  onImageLoad,
+}: {
+  item: ChatItem;
+  url: string | undefined;
+  onDeleted: (id: string) => void;
+  onImageLoad: () => void;
+}) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const a = item.attachment;
@@ -14,7 +24,8 @@ export function MessageItem({ item, url }: { item: ChatItem; url: string | undef
     setBusy(true);
     setError(null);
     const r = await deleteMessage(item.id);
-    if (!r.ok) setError(r.error);
+    if (r.ok) onDeleted(item.id);
+    else setError(r.error);
     setBusy(false);
   }
 
@@ -40,7 +51,7 @@ export function MessageItem({ item, url }: { item: ChatItem; url: string | undef
           (url ? (
             <a href={url} target="_blank" rel="noopener noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={a.name} className="max-h-48 max-w-full rounded" />
+              <img src={url} alt={a.name} className="max-h-48 max-w-full rounded" onLoad={onImageLoad} />
             </a>
           ) : (
             <p className="text-sm opacity-80">画像を読み込み中…</p>

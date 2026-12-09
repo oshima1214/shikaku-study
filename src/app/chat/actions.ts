@@ -1,11 +1,15 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { CHAT_COLUMNS } from '@/lib/chat/load';
+import type { ChatMessageRow } from '@/lib/chat/view';
 import { runStorageCleanup } from '@/lib/chat/cleanup.server';
 import { checkAttachmentInput, validateChatBody } from '@/lib/chat/validation';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export type ChatActionResult = { ok: true } | { ok: false; error: string };
+export type SendResult = { ok: true; row?: ChatMessageRow } | { ok: false; error: string };
 
 const SEND_ERROR = '送れませんでした。もう一度お試しください';
 const DELETE_ERROR = '削除できませんでした';
@@ -22,7 +26,7 @@ export async function sendMessage(input: {
   classId: string;
   body: string;
   attachment?: { path: string; name: string; size: number; type: string };
-}): Promise<ChatActionResult> {
+}): Promise<SendResult> {
   const { supabase } = await requireUser();
   const classId: unknown = input?.classId;
   if (typeof classId !== 'string' || !UUID_RE.test(classId)) return { ok: false, error: SEND_ERROR };
@@ -41,14 +45,18 @@ export async function sendMessage(input: {
     attachment = a.value;
   }
 
-  const { error } = await supabase.from('chat_messages').insert({
-    class_id: classId,
-    body: b.value,
-    attachment_path: attachment?.path ?? null,
-    attachment_name: attachment?.name ?? null,
-    attachment_size: attachment?.size ?? null,
-    attachment_type: attachment?.type ?? null,
-  });
+  const { data: inserted, error } = await supabase
+    .from('chat_messages')
+    .insert({
+      class_id: classId,
+      body: b.value,
+      attachment_path: attachment?.path ?? null,
+      attachment_name: attachment?.name ?? null,
+      attachment_size: attachment?.size ?? null,
+      attachment_type: attachment?.type ?? null,
+    })
+    .select(CHAT_COLUMNS)
+    .single();
   if (error) return { ok: false, error: SEND_ERROR };
 
   if (attachment) {
@@ -58,7 +66,7 @@ export async function sendMessage(input: {
       console.error('チャット添付の容量掃除に失敗しました', e);
     }
   }
-  return { ok: true };
+  return { ok: true, row: inserted as ChatMessageRow };
 }
 
 export async function deleteMessage(messageId: string): Promise<ChatActionResult> {
@@ -84,5 +92,7 @@ export async function deleteMessage(messageId: string): Promise<ChatActionResult
 export async function markRead(classId: string): Promise<void> {
   const { supabase } = await requireUser();
   if (typeof classId !== 'string' || !UUID_RE.test(classId)) return;
-  await supabase.rpc('mark_chat_read', { p_class: classId });
+  const { error } = await supabase.rpc('mark_chat_read', { p_class: classId });
+  // 共有レイアウトの未読バッジを取り直させる
+  if (!error) revalidatePath('/', 'layout');
 }
