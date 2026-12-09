@@ -1,0 +1,215 @@
+// 0001_profiles_classes.sql と 0002_study_data.sql に合わせた手書きの型。
+// 列権限のため profiles / classes は `select *` できない。列を明示すること。
+
+type Role = 'student' | 'teacher';
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          role: Role | null;
+          display_name: string;
+          account_name: string;
+          created_at: string;
+        };
+        Insert: {
+          id: string;
+          role?: Role | null;
+          display_name: string;
+          account_name: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          role?: Role | null;
+          display_name?: string;
+          account_name?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      classes: {
+        Row: {
+          id: string;
+          name: string;
+          student_code: string;
+          teacher_code: string;
+          created_by: string;
+          closed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          student_code: string;
+          teacher_code: string;
+          created_by: string;
+          closed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          student_code?: string;
+          teacher_code?: string;
+          created_by?: string;
+          closed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      class_teachers: {
+        Row: { class_id: string; teacher_id: string };
+        Insert: { class_id: string; teacher_id: string };
+        Update: { class_id?: string; teacher_id?: string };
+        Relationships: [];
+      };
+      class_members: {
+        Row: { class_id: string; student_id: string; joined_at: string };
+        Insert: { class_id: string; student_id: string; joined_at?: string };
+        Update: { class_id?: string; student_id?: string; joined_at?: string };
+        Relationships: [];
+      };
+      certifications: {
+        Row: {
+          id: string;
+          student_id: string;
+          name: string;
+          exam_date: string | null;
+          ended_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id?: string;
+          name: string;
+          exam_date?: string | null;
+          ended_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          name?: string;
+          exam_date?: string | null;
+          ended_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      study_logs: {
+        Row: {
+          id: string;
+          student_id: string;
+          certification_id: string;
+          studied_on: string;
+          minutes: number;
+          memo: string | null;
+          score: number | null;
+          max_score: number | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id?: string;
+          certification_id: string;
+          studied_on: string;
+          minutes: number;
+          memo?: string | null;
+          score?: number | null;
+          max_score?: number | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          certification_id?: string;
+          studied_on?: string;
+          minutes?: number;
+          memo?: string | null;
+          score?: number | null;
+          max_score?: number | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      plan_items: {
+        Row: {
+          id: string;
+          student_id: string;
+          certification_id: string;
+          due_on: string;
+          title: string;
+          done_at: string | null;
+          position: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id?: string;
+          certification_id: string;
+          due_on: string;
+          title: string;
+          done_at?: string | null;
+          position?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          certification_id?: string;
+          due_on?: string;
+          title?: string;
+          done_at?: string | null;
+          position?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      set_role_student: { Args: Record<string, never>; Returns: undefined };
+      get_my_profile: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          role: Role | null;
+          display_name: string;
+          account_name: string;
+        }[];
+      };
+      create_class: {
+        Args: { p_name: string };
+        Returns: Database['public']['Tables']['classes']['Row'];
+      };
+      join_class: { Args: { p_code: string }; Returns: string };
+      join_class_as_teacher: { Args: { p_code: string }; Returns: string };
+      leave_class: { Args: Record<string, never>; Returns: undefined };
+      remove_student: {
+        Args: { p_class: string; p_student: string };
+        Returns: undefined;
+      };
+      close_class: { Args: { p_class: string }; Returns: undefined };
+      get_class_codes: {
+        Args: { p_class: string };
+        Returns: { student_code: string; teacher_code: string }[];
+      };
+      get_class_students: {
+        Args: { p_class: string };
+        Returns: { id: string; display_name: string; account_name: string }[];
+      };
+    };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+export type Profile = {
+  id: string;
+  role: Role | null;
+  display_name: string;
+  account_name: string;
+};
