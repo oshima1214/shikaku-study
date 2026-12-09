@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildAttachmentPath, checkFile, formatFileSize, validateChatBody } from './validation';
+import {
+  buildAttachmentPath,
+  checkAttachmentInput,
+  checkFile,
+  formatFileSize,
+  validateChatBody,
+} from './validation';
 
 describe('validateChatBody', () => {
   it('空で添付なしはエラー', () => {
@@ -58,5 +64,41 @@ describe('formatFileSize', () => {
     expect(formatFileSize(532)).toBe('532 B');
     expect(formatFileSize(2048)).toBe('2.0 KB');
     expect(formatFileSize(3_500_000)).toBe('3.3 MB');
+  });
+});
+
+describe('checkAttachmentInput', () => {
+  const c = 'c1';
+  const good = { path: 'c1/u1.pdf', name: '解説.pdf', size: 100, type: 'application/pdf' };
+  const FAIL = '送れませんでした。もう一度お試しください';
+  it('正しい入力は通る', () => {
+    expect(checkAttachmentInput(c, good)).toEqual({ ok: true, value: good });
+  });
+  it('オブジェクトでない', () => {
+    for (const a of [null, 'x', 1, undefined]) {
+      expect(checkAttachmentInput(c, a)).toEqual({ ok: false, error: FAIL });
+    }
+  });
+  it('型が違う', () => {
+    expect(checkAttachmentInput(c, { ...good, size: '1' }).ok).toBe(false);
+    expect(checkAttachmentInput(c, { ...good, name: 1 }).ok).toBe(false);
+    expect(checkAttachmentInput(c, { ...good, type: null }).ok).toBe(false);
+    expect(checkAttachmentInput(c, { ...good, path: 1 }).ok).toBe(false);
+    expect(checkAttachmentInput(c, { ...good, size: NaN }).ok).toBe(false);
+  });
+  it('パスの検査', () => {
+    for (const path of ['c2/u1.pdf', 'c1/../u1', 'c1/a/b', '/c1/u1', 'c1/', 'c1u1']) {
+      expect(checkAttachmentInput(c, { ...good, path })).toEqual({ ok: false, error: FAIL });
+    }
+  });
+  it('サイズ超過と禁止拡張子はcheckFileのメッセージ', () => {
+    expect(checkAttachmentInput(c, { ...good, size: 10 * 1024 * 1024 + 1 })).toEqual({
+      ok: false,
+      error: 'ファイルは10MBまでです',
+    });
+    expect(checkAttachmentInput(c, { ...good, name: 'a.exe' })).toEqual({
+      ok: false,
+      error: 'このファイルは送れません',
+    });
   });
 });

@@ -60,3 +60,39 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+export type AttachmentInput = { path: string; name: string; size: number; type: string };
+
+const ATTACHMENT_ERROR = '送れませんでした。もう一度お試しください';
+
+/** サーバーアクションは任意の引数で呼べるので、添付の中身を疑って確かめる。 */
+export function checkAttachmentInput(
+  classId: string,
+  a: unknown,
+): { ok: true; value: AttachmentInput } | { ok: false; error: string } {
+  const fail = { ok: false as const, error: ATTACHMENT_ERROR };
+  if (typeof a !== 'object' || a === null) return fail;
+  const { path, name, size, type } = a as Record<string, unknown>;
+  if (
+    typeof path !== 'string' ||
+    typeof name !== 'string' ||
+    typeof type !== 'string' ||
+    typeof size !== 'number' ||
+    !Number.isFinite(size) ||
+    size < 0
+  ) {
+    return fail;
+  }
+  const prefix = `${classId}/`;
+  if (
+    !path.startsWith(prefix) ||
+    path.length === prefix.length ||
+    path.includes('..') ||
+    path.slice(prefix.length).includes('/')
+  ) {
+    return fail;
+  }
+  const file = checkFile({ name, size, type });
+  if (!file.ok) return file;
+  return { ok: true, value: { path, name, size, type } };
+}
