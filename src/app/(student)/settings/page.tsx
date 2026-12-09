@@ -10,6 +10,8 @@ import {
   DisplayNameForm,
   WeeklyGoalForm,
 } from './forms';
+import { NotificationSection } from './NotificationSection';
+import { DEFAULT_NOTIFICATION_SETTINGS } from '@/lib/notifications/validation';
 
 export default async function SettingsPage() {
   const profile = await getCurrentProfile();
@@ -36,11 +38,21 @@ export default async function SettingsPage() {
     className = cls?.name ?? null;
   }
 
+  const { data: ns } = await supabase
+    .from('notification_settings')
+    .select('daily_enabled, daily_time, daily_message, idle_enabled, idle_days, idle_message')
+    .eq('user_id', profile.id)
+    .maybeSingle();
+  const notification = ns
+    ? { ...ns, daily_time: ns.daily_time.slice(0, 5) }
+    : DEFAULT_NOTIFICATION_SETTINGS;
+
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <LargeTitle title="設定" />
       <DisplayNameForm initial={profile.display_name} />
       <WeeklyGoalForm initial={profile.weekly_goal_minutes} />
+      <NotificationSection initial={notification} />
       <CertificationList
         certs={(certs ?? []).map((c) => ({
           id: c.id,
