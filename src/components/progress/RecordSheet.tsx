@@ -60,8 +60,14 @@ export function RecordSheet({
     fd.set('memo', memo);
     fd.set('score', score);
     fd.set('max_score', maxScore);
-    const r = await saveStudyLog(fd);
-    setPending(false);
+    let r: Awaited<ReturnType<typeof saveStudyLog>>;
+    try {
+      r = await saveStudyLog(fd);
+    } catch {
+      r = { ok: false, error: '保存できませんでした。もう一度お試しください' };
+    } finally {
+      setPending(false);
+    }
     if (!r.ok) {
       setError(r.error);
       return;
@@ -74,8 +80,14 @@ export function RecordSheet({
     if (!window.confirm('この記録を削除します。よろしいですか？')) return;
     setPending(true);
     setError('');
-    const r = await deleteStudyLog(initial.id);
-    setPending(false);
+    let r: Awaited<ReturnType<typeof deleteStudyLog>>;
+    try {
+      r = await deleteStudyLog(initial.id);
+    } catch {
+      r = { ok: false, error: '削除できませんでした。もう一度お試しください' };
+    } finally {
+      setPending(false);
+    }
     if (!r.ok) {
       setError(r.error);
       return;

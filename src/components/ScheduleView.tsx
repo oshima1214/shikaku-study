@@ -71,8 +71,12 @@ function CertCard({ cert, today, readOnly }: { cert: Cert; today: string; readOn
     setFresh(id);
     startTransition(async () => {
       setOpt({ id, done });
-      const r = await togglePlanItem(id, done);
-      if (!r.ok) toast.show(r.error);
+      try {
+        const r = await togglePlanItem(id, done);
+        if (!r.ok) toast.show(r.error);
+      } catch {
+        toast.show('保存できませんでした。もう一度お試しください');
+      }
     });
   }
 
@@ -260,7 +264,7 @@ export function ScheduleView({
           <h2 className="text-[13px] font-semibold text-secondary">終了した資格</h2>
           {model.endedCerts.map((c) => (
             <details key={c.id} className="rounded-list bg-card">
-              <summary className="min-h-11 cursor-pointer truncate px-4 py-3 font-semibold">{c.name}</summary>
+              <summary className="min-h-11 cursor-pointer px-4 py-3 font-semibold"><span className="block truncate">{c.name}</span></summary>
               {c.items.length === 0 ? (
                 <p className="px-4 pb-3 text-sm text-secondary">予定はありませんでした</p>
               ) : (

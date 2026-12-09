@@ -36,8 +36,14 @@ export function PlanItemSheet({
     if (pending) return;
     setPending(true);
     setError('');
-    const r = await fn();
-    setPending(false);
+    let r: { ok: true } | { ok: false; error: string };
+    try {
+      r = await fn();
+    } catch {
+      r = { ok: false, error: '保存できませんでした。もう一度お試しください' };
+    } finally {
+      setPending(false);
+    }
     if (!r.ok) {
       setError(r.error);
       return;

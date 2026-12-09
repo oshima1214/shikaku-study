@@ -33,8 +33,14 @@ export function AddPlanItemRow({ certId, onAdded }: { certId: string; onAdded: (
     if (pending) return;
     setPending(true);
     setError('');
-    const r = await addPlanItem(certId, dueOn, title);
-    setPending(false);
+    let r: Awaited<ReturnType<typeof addPlanItem>>;
+    try {
+      r = await addPlanItem(certId, dueOn, title);
+    } catch {
+      r = { ok: false, error: '保存できませんでした。もう一度お試しください' };
+    } finally {
+      setPending(false);
+    }
     if (!r.ok) {
       setError(r.error);
       return;
@@ -72,6 +78,7 @@ export function AddPlanItemRow({ certId, onAdded }: { certId: string; onAdded: (
           value={dueOn}
           onChange={(e) => setDueOn(e.target.value)}
           aria-label="日付"
+          required
           className={`${field} min-w-0 flex-1`}
         />
         <button
