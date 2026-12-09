@@ -236,6 +236,44 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      notification_settings: {
+        Row: {
+          user_id: string;
+          daily_enabled: boolean;
+          daily_time: string;
+          daily_message: string;
+          idle_enabled: boolean;
+          idle_days: number;
+          idle_message: string;
+          last_sent_on: string | null;
+          updated_at: string;
+        };
+        // last_sent_on は本人が書けない（service_role の mark_notified だけ）。updated_at はトリガーが上書きする
+        Insert: {
+          user_id?: string;
+          daily_enabled?: boolean;
+          daily_time?: string;
+          daily_message?: string;
+          idle_enabled?: boolean;
+          idle_days?: number;
+          idle_message?: string;
+        };
+        Update: {
+          daily_enabled?: boolean;
+          daily_time?: string;
+          daily_message?: string;
+          idle_enabled?: boolean;
+          idle_days?: number;
+          idle_message?: string;
+        };
+        Relationships: [];
+      };
+      push_subscriptions: {
+        Row: { id: string; user_id: string; endpoint: string; p256dh: string; auth: string; created_at: string };
+        Insert: { id?: string; user_id?: string; endpoint: string; p256dh: string; auth: string; created_at?: string };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -282,6 +320,17 @@ export type Database = {
       consume_ai_quota: { Args: { p_limit: number }; Returns: number };
       refund_ai_quota: { Args: { p_student: string }; Returns: undefined };
       ai_quota_remaining: { Args: { p_limit: number }; Returns: number };
+      save_push_subscription: { Args: { p_endpoint: string; p_p256dh: string; p_auth: string }; Returns: undefined };
+      due_notifications: {
+        Args: { p_now: string };
+        Returns: { user_id: string; kind: 'idle' | 'daily'; body: string }[];
+      };
+      mark_notified: { Args: { p_user: string; p_now: string }; Returns: boolean };
+      subscriptions_for: {
+        Args: { p_user: string };
+        Returns: { id: string; endpoint: string; p256dh: string; auth: string }[];
+      };
+      delete_subscription: { Args: { p_id: string }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
