@@ -1,12 +1,15 @@
 import { redirect } from 'next/navigation';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
+import { LargeTitle } from '@/components/ui/LargeTitle';
+import { ListGroup } from '@/components/ui/ListGroup';
+import { signOut } from '@/lib/auth/actions';
 import {
-  AddCertificationForm,
-  CertificationItem,
+  CertificationList,
   DeleteAccountButton,
   DisplayNameForm,
   JoinClassForm,
   LeaveClassButton,
+  WeeklyGoalForm,
 } from './forms';
 
 export default async function SettingsPage() {
@@ -35,46 +38,41 @@ export default async function SettingsPage() {
   }
 
   return (
-    <main className="flex flex-col gap-8 px-4 pb-8">
-      <h1 className="text-xl font-bold">設定</h1>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">表示名</h2>
-        <DisplayNameForm initial={profile.display_name} />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">資格</h2>
-        <ul className="flex flex-col gap-3">
-          {(certs ?? []).map((c) => (
-            <CertificationItem
-              key={c.id}
-              id={c.id}
-              name={c.name}
-              examDate={c.exam_date}
-              ended={c.ended_at !== null}
-            />
-          ))}
-        </ul>
-        <AddCertificationForm />
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">クラス</h2>
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <LargeTitle title="設定" />
+      <DisplayNameForm initial={profile.display_name} />
+      <WeeklyGoalForm initial={profile.weekly_goal_minutes} />
+      <CertificationList
+        certs={(certs ?? []).map((c) => ({
+          id: c.id,
+          name: c.name,
+          examDate: c.exam_date,
+          ended: c.ended_at !== null,
+        }))}
+      />
+      <ListGroup title="クラス">
         {membership ? (
           <>
-            <p className="break-words">{className ?? '（クラス名を表示できません）'}</p>
+            <div className="min-h-11 truncate px-4 py-2.5 text-base">
+              {className ?? '（クラス名を表示できません）'}
+            </div>
             <LeaveClassButton />
           </>
         ) : (
           <JoinClassForm />
         )}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">アカウント</h2>
+      </ListGroup>
+      <ListGroup title="アカウント">
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="press flex min-h-11 w-full items-center px-4 py-2.5 text-left text-base text-accent active:bg-ground"
+          >
+            ログアウト
+          </button>
+        </form>
         <DeleteAccountButton />
-      </section>
+      </ListGroup>
     </main>
   );
 }

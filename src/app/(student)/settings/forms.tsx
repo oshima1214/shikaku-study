@@ -1,6 +1,12 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { Sheet } from '@/components/ui/Sheet';
+import { TextField } from '@/components/ui/TextField';
+import { useToast } from '@/components/ui/Toast';
+import { goalOptions } from '@/lib/goal';
 import {
   addCertification,
   deleteAccount,
@@ -10,198 +16,342 @@ import {
   leaveClass,
   updateCertification,
   updateDisplayName,
+  updateWeeklyGoal,
   type SettingsState,
 } from './actions';
 
-type Action = (prev: SettingsState, formData: FormData) => Promise<SettingsState>;
+const fieldClass =
+  'min-h-11 w-full rounded-field bg-ground px-3 text-base text-ink outline-none focus:ring-2 focus:ring-accent';
 
-const input = 'min-w-0 rounded border border-gray-300 px-3 py-2';
-const primary = 'rounded bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50';
-const secondary = 'rounded border border-gray-300 px-3 py-2 text-sm disabled:opacity-50';
-const danger = 'rounded border border-red-600 px-3 py-2 text-sm text-red-600 disabled:opacity-50';
+/** サーバーアクションを呼ぶ。通信の失敗でも画面が固まらないようにする（リダイレクトはそのまま通す） */
+async function call(fn: () => Promise<SettingsState>, fallback: string): Promise<SettingsState> {
+  try {
+    return await fn();
+  } catch (e) {
+    const digest = (e as { digest?: unknown } | null)?.digest;
+    if (typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')) throw e;
+    return { error: fallback };
+  }
+}
 
-function Err({ state }: { state: SettingsState }) {
-  return state.error ? (
-    <p role="alert" className="text-sm text-red-600">{state.error}</p>
+function formOf(entries: Record<string, string>): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(entries)) fd.set(k, v);
+  return fd;
+}
+
+function Err({ message }: { message?: string }) {
+  return message ? (
+    <p role="alert" className="break-words text-sm font-semibold text-alert-text">{message}</p>
   ) : null;
 }
 
-/** 確認してから送信する form 用のハンドラ */
-const confirmSubmit = (message: string) => (e: React.FormEvent) => {
-  if (!window.confirm(message)) e.preventDefault();
-};
-
 export function DisplayNameForm({ initial }: { initial: string }) {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(updateDisplayName, {});
+  const [name, setName] = useState(initial);
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const toast = useToast();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await call(() => updateDisplayName({}, formOf({ display_name: name })), '保存できませんでした。もう一度お試しください');
+      if (r.error) setError(r.error);
+      else toast.show('表示名を保存しました');
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-2">
-      <label htmlFor="display_name" className="text-sm text-gray-600">表示名</label>
-      <div className="flex gap-2">
-        <input id="display_name" name="display_name" defaultValue={initial} required maxLength={50} className={`${input} flex-1`} />
-        <button type="submit" disabled={pending} className={primary}>変更</button>
-      </div>
-      <Err state={state} />
-    </form>
+    <ListGroup title="プロフィール">
+      <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+        <TextField label="表示名" value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} />
+        <Err message={error} />
+        <Button type="submit" disabled={pending} className="w-full">変更</Button>
+      </form>
+      {toast.node}
+    </ListGroup>
   );
 }
 
-export function AddCertificationForm() {
-  const [name, setName] = useState('');
-  const [examDate, setExamDate] = useState('');
-  // フォームは送信のたびにリセットされるので、入力は state で持ち、成功したときだけ消す
-  const [state, action, pending] = useActionState<SettingsState, FormData>(
-    async (prev, fd) => {
-      const result = await addCertification(prev, fd);
-      if (result.ok) {
-        setName('');
-        setExamDate('');
+export function WeeklyGoalForm({ initial }: { initial: number }) {
+  const options = goalOptions();
+  // 30分刻みに乗っていない値は、近い選択肢に寄せる
+  const start = options.some((o) => o.value === initial)
+    ? initial
+    : options.reduce((a, b) => (Math.abs(b.value - initial) < Math.abs(a.value - initial) ? b : a)).value;
+  const [value, setValue] = useState(String(start));
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const toast = useToast();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await call(() => updateWeeklyGoal({}, formOf({ weekly_goal_minutes: value })), '目標を保存できませんでした');
+      if (r.error) setError(r.error);
+      else toast.show('週の目標を保存しました');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <ListGroup title="週の目標" footer="ホームの輪（勉強時間）の目標になります。">
+      <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="weekly-goal" className="text-[13px] font-semibold text-secondary">1週間の勉強時間</label>
+          <select id="weekly-goal" value={value} onChange={(e) => setValue(e.target.value)} className={fieldClass}>
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>{o.label}</option>
+            ))}
+          </select>
+        </div>
+        <Err message={error} />
+        <Button type="submit" disabled={pending} className="w-full">保存</Button>
+      </form>
+      {toast.node}
+    </ListGroup>
+  );
+}
+
+export type CertRow = { id: string; name: string; examDate: string | null; ended: boolean };
+
+function CertSheet({
+  cert,
+  open,
+  onClose,
+  onDone,
+}: {
+  cert: CertRow | null; // null は追加
+  open: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [name, setName] = useState(cert?.name ?? '');
+  const [examDate, setExamDate] = useState(cert?.examDate ?? '');
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  async function run(fn: () => Promise<SettingsState>, fallback: string, message: string) {
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    let r: SettingsState;
+    try {
+      r = await call(fn, fallback);
+    } finally {
+      setPending(false);
+    }
+    if (r.error) {
+      setError(r.error);
+      return;
+    }
+    onDone(message);
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const fields = { name, exam_date: examDate };
+    if (cert) {
+      void run(() => updateCertification({}, formOf({ id: cert.id, ...fields })), '保存できませんでした。もう一度お試しください', '資格を保存しました');
+    } else {
+      void run(() => addCertification({}, formOf(fields)), '追加できませんでした。もう一度お試しください', '資格を追加しました');
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={cert ? '資格を編集' : '資格を追加'}
+      leading={<Button variant="plain" onClick={onClose} className="-ml-3">キャンセル</Button>}
+      trailing={
+        <Button variant="plain" type="submit" form="cert-form" disabled={pending} className="-mr-3">
+          {cert ? '保存' : '追加'}
+        </Button>
       }
-      return result;
-    },
-    {},
-  );
-  return (
-    <form action={action} className="flex flex-col gap-2 rounded border border-gray-200 p-3">
-      <label htmlFor="new-name" className="text-sm text-gray-600">資格を追加</label>
-      <input id="new-name" name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="資格名" className={input} />
-      <label htmlFor="new-date" className="text-sm text-gray-600">試験日（わからなければ空でOK）</label>
-      <input id="new-date" name="exam_date" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className={input} />
-      <Err state={state} />
-      <button type="submit" disabled={pending} className={primary}>追加</button>
-    </form>
-  );
-}
-
-function SmallForm({
-  action,
-  id,
-  label,
-  className,
-  confirmMessage,
-}: {
-  action: Action;
-  id: string;
-  label: string;
-  className: string;
-  confirmMessage?: string;
-}) {
-  const [state, formAction, pending] = useActionState<SettingsState, FormData>(action, {});
-  return (
-    <form
-      action={formAction}
-      onSubmit={confirmMessage ? confirmSubmit(confirmMessage) : undefined}
     >
-      <input type="hidden" name="id" value={id} />
-      <button type="submit" disabled={pending} className={className}>{label}</button>
-      <Err state={state} />
-    </form>
+      <form id="cert-form" onSubmit={submit} className="flex flex-col gap-4 rounded-list bg-card p-4">
+        <TextField label="資格名" value={name} onChange={(e) => setName(e.target.value)} placeholder="資格名" autoComplete="off" />
+        <TextField label="試験日（わからなければ空でOK）" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
+      </form>
+      {error && <p role="alert" className="break-words px-1 pt-3 text-sm font-semibold text-alert-text">{error}</p>}
+      <div className="flex flex-col gap-1 pt-4">
+        <Button type="submit" form="cert-form" disabled={pending} className="w-full">
+          {cert ? '保存' : '追加'}
+        </Button>
+        {cert && !cert.ended && (
+          <Button
+            variant="plain"
+            disabled={pending}
+            onClick={() => run(() => endCertification({}, formOf({ id: cert.id })), '終了にできませんでした', '資格を終了にしました')}
+            className="w-full"
+          >
+            終了にする
+          </Button>
+        )}
+        {cert && (
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() => {
+              if (!window.confirm('この資格を削除します。記録と予定も消えます。よろしいですか？')) return;
+              void run(() => deleteCertification({}, formOf({ id: cert.id })), '削除できませんでした。もう一度お試しください', '資格を削除しました');
+            }}
+            className="w-full"
+          >
+            削除
+          </Button>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
-export function CertificationItem({
-  id,
-  name,
-  examDate,
-  ended,
-}: {
-  id: string;
-  name: string;
-  examDate: string | null;
-  ended: boolean;
-}) {
-  const [editing, setEditing] = useState(false);
-  const [draftName, setDraftName] = useState(name);
-  const [draftDate, setDraftDate] = useState(examDate ?? '');
-  const [state, action, pending] = useActionState<SettingsState, FormData>(
-    async (prev, fd) => {
-      const result = await updateCertification(prev, fd);
-      if (result.ok) setEditing(false);
-      return result;
-    },
-    {},
-  );
+export function CertificationList({ certs }: { certs: CertRow[] }) {
+  // 編集中の資格の id。'new' は追加。null は閉じている
+  const [openId, setOpenId] = useState<string | null>(null);
+  const toast = useToast();
+  const current = certs.find((c) => c.id === openId) ?? null;
+  const close = () => setOpenId(null);
+
   return (
-    <li className="flex flex-col gap-2 rounded border border-gray-200 p-3">
-      {editing ? (
-        <form action={action} className="flex flex-col gap-2">
-          <input type="hidden" name="id" value={id} />
-          <input name="name" value={draftName} onChange={(e) => setDraftName(e.target.value)} aria-label="資格名" className={input} />
-          <input name="exam_date" type="date" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} aria-label="試験日" className={input} />
-          <Err state={state} />
-          <div className="flex gap-2">
-            <button type="submit" disabled={pending} className={primary}>保存</button>
-            <button type="button" onClick={() => setEditing(false)} className={secondary}>やめる</button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <div>
-            <p className="break-words font-semibold">
-              {name}
-              {ended && <span className="ml-2 text-xs font-normal text-gray-500">（終了）</span>}
-            </p>
-            <p className="text-sm text-gray-600">試験日: {examDate ?? '未定'}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setDraftName(name);
-                setDraftDate(examDate ?? '');
-                setEditing(true);
-              }}
-              className={secondary}
-            >
-              編集
-            </button>
-            {!ended && <SmallForm action={endCertification} id={id} label="終了にする" className={secondary} />}
-            <SmallForm
-              action={deleteCertification}
-              id={id}
-              label="削除"
-              className={danger}
-              confirmMessage="この資格を削除します。記録と予定も消えます。よろしいですか？"
-            />
-          </div>
-        </>
+    <>
+      <ListGroup title="資格">
+        {certs.map((c) => (
+          <ListRow key={c.id} onClick={() => setOpenId(c.id)} chevron>
+            <span className="flex flex-col">
+              <span className="truncate font-semibold">
+                {c.name}
+                {c.ended && <span className="ml-2 text-xs font-normal text-secondary">（終了）</span>}
+              </span>
+              <span className="truncate text-[13px] text-secondary">試験日: {c.examDate ?? '未定'}</span>
+            </span>
+          </ListRow>
+        ))}
+        <ListRow onClick={() => setOpenId('new')} className="font-semibold text-accent">
+          ＋ 資格を追加
+        </ListRow>
+      </ListGroup>
+      {openId !== null && (
+        <CertSheet
+          key={openId}
+          cert={openId === 'new' ? null : current}
+          open
+          onClose={close}
+          onDone={(m) => {
+            close();
+            toast.show(m);
+          }}
+        />
       )}
-    </li>
+      {toast.node}
+    </>
   );
 }
 
 export function JoinClassForm() {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(joinClass, {});
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const toast = useToast();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await call(() => joinClass({}, formOf({ code })), 'クラスに入れませんでした。もう一度お試しください');
+      if (r.error) setError(r.error);
+      else {
+        setCode('');
+        toast.show('クラスに入りました');
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-2">
-      <label htmlFor="code" className="text-sm text-gray-600">クラスコード</label>
-      <div className="flex gap-2">
-        <input id="code" name="code" autoComplete="off" className={`${input} flex-1`} />
-        <button type="submit" disabled={pending} className={primary}>入る</button>
-      </div>
-      <Err state={state} />
+    <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+      <TextField label="クラスコード" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
+      <Err message={error} />
+      <Button type="submit" disabled={pending} className="w-full">入る</Button>
+      {toast.node}
     </form>
+  );
+}
+
+/** 確認してから実行する、赤い文字の行 */
+function DangerRow({
+  label,
+  confirmMessage,
+  action,
+  fallback,
+}: {
+  label: string;
+  confirmMessage: string;
+  action: () => Promise<SettingsState>;
+  fallback: string;
+}) {
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  async function click() {
+    if (pending) return;
+    if (!window.confirm(confirmMessage)) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await call(action, fallback);
+      if (r.error) setError(r.error);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={click}
+        disabled={pending}
+        className="press flex min-h-11 w-full items-center px-4 py-2.5 text-left text-base font-semibold text-alert-text active:bg-alert-soft disabled:text-disabled"
+      >
+        {label}
+      </button>
+      {error && <p role="alert" className="break-words px-4 pb-3 text-sm font-semibold text-alert-text">{error}</p>}
+    </div>
   );
 }
 
 export function LeaveClassButton() {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(() => leaveClass(), {});
   return (
-    <form action={action} onSubmit={confirmSubmit('クラスを抜けます。よろしいですか？')}>
-      <button type="submit" disabled={pending} className={danger}>クラスを抜ける</button>
-      <Err state={state} />
-    </form>
+    <DangerRow
+      label="クラスを抜ける"
+      confirmMessage="クラスを抜けます。よろしいですか？"
+      action={() => leaveClass()}
+      fallback="クラスを抜けられませんでした。もう一度お試しください"
+    />
   );
 }
 
 export function DeleteAccountButton() {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(() => deleteAccount(), {});
   return (
-    <form
-      action={action}
-      onSubmit={confirmSubmit('記録・予定がすべて消え、元に戻せません。アカウントを消しますか？')}
-    >
-      <button type="submit" disabled={pending} className={danger}>アカウントを消す</button>
-      <Err state={state} />
-    </form>
+    <DangerRow
+      label="アカウントを削除"
+      confirmMessage="記録・予定がすべて消え、元に戻せません。アカウントを消しますか？"
+      action={() => deleteAccount()}
+      fallback="アカウントを消せませんでした"
+    />
   );
 }
