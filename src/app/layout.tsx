@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -6,10 +6,15 @@ export const metadata: Metadata = {
   description: '資格取得をめざす学習の記録と進みぐあいの確認',
 };
 
+export const viewport: Viewport = {
+  themeColor: '#F2F2F7',
+  viewportFit: 'cover',
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">
-      <body>{children}</body>
+      <body className="bg-ground text-ink antialiased">{children}</body>
     </html>
   );
 }

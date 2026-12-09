@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Icon, type IconName } from '@/components/ui/Icon';
 
-export type TabItem = { href: string; label: string; badge?: number };
+export type TabItem = { href: string; label: string; icon: IconName; activeIcon?: IconName; badge?: number };
 
 export function badgeLabel(n: number): string | null {
   if (!(n >= 1)) return null;
@@ -17,8 +18,11 @@ export function TabBar({ items }: { items: TabItem[] }) {
     .filter((i) => pathname === i.href || pathname.startsWith(`${i.href}/`))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-gray-200 bg-white">
-      <ul className="mx-auto flex max-w-xl">
+    <nav
+      aria-label="メインメニュー"
+      className="fixed inset-x-0 bottom-0 z-40 h-[84px] border-t-[0.5px] border-black/20 bg-[rgba(249,249,249,0.78)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] backdrop-saturate-[180%]"
+    >
+      <ul className="mx-auto flex h-full max-w-xl">
         {items.map((item) => {
           const badge = item.badge === undefined ? null : badgeLabel(item.badge);
           const active = activeHref === item.href;
@@ -27,19 +31,22 @@ export function TabBar({ items }: { items: TabItem[] }) {
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`block py-3 text-center text-sm font-semibold ${
-                  active ? 'border-t-2 border-blue-600 text-blue-600' : 'text-gray-500'
+                className={`press flex h-full flex-col items-center justify-start gap-0.5 pt-2 text-[11px] font-semibold ${
+                  active ? 'text-accent' : 'text-secondary'
                 }`}
               >
+                <span className="relative">
+                  <Icon name={active && item.activeIcon ? item.activeIcon : item.icon} size={26} />
+                  {badge !== null && (
+                    <span
+                      className="anim-pop absolute -top-1 -right-3 inline-block min-w-[18px] rounded-full bg-alert px-1 text-center text-[11px] leading-[18px] font-bold text-white"
+                      aria-label={`未読${badge}件`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </span>
                 {item.label}
-                {badge !== null && (
-                  <span
-                    className="ml-1 inline-block min-w-5 rounded-full bg-red-600 px-1.5 text-xs leading-5 text-white"
-                    aria-label={`未読${badge}件`}
-                  >
-                    {badge}
-                  </span>
-                )}
               </Link>
             </li>
           );
