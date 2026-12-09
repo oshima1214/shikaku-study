@@ -32,12 +32,46 @@ export function Sheet({
     const dialog = dialogRef.current;
     const first = dialog?.querySelector<HTMLElement>('input, select, textarea');
     (first ?? dialog)?.focus();
+    // ダイアログの外（ページ本体）を操作不能にする
+    const portalRoot = dialog?.parentElement;
+    const inerted: HTMLElement[] = [];
+    for (const el of Array.from(document.body.children)) {
+      if (el !== portalRoot && el instanceof HTMLElement && !el.inert) {
+        el.inert = true;
+        inerted.push(el);
+      }
+    }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onCloseRef.current();
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialog) return;
+      const items = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => !(el as HTMLButtonElement).disabled);
+      if (items.length === 0) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === firstEl || active === dialog)) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && active === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
     }
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
+      for (const el of inerted) el.inert = false;
       document.body.style.overflow = prevOverflow;
       previous?.focus?.();
     };

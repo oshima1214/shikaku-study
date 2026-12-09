@@ -55,8 +55,8 @@ export function SegmentedControl<T extends string>({
             aria-checked={checked}
             tabIndex={checked ? 0 : -1}
             onClick={() => onChange(o.value)}
-            className={`relative z-10 min-h-9 flex-1 rounded-[7px] px-3 text-[13px] font-semibold ${
-              checked ? 'text-ink' : 'text-secondary'
+            className={`relative z-10 min-h-11 flex-1 rounded-[7px] px-3 text-[13px] font-semibold ${
+              checked ? 'text-ink' : 'text-[#3c3c43]'
             }`}
           >
             {o.label}

@@ -37,9 +37,10 @@ export function ListRow({
   chevron?: boolean;
   className?: string;
 }) {
+  const Body = href ? 'div' : onClick ? 'span' : 'div';
   const inner = (
     <>
-      <span className="min-w-0 flex-1">{children}</span>
+      <Body className="block min-w-0 flex-1">{children}</Body>
       {chevron && <Icon name="chevronRight" size={16} strokeWidth={2.5} className="shrink-0 text-disabled" />}
     </>
   );

@@ -20,16 +20,22 @@ export function useToast(): { show: (text: string) => void; node: ReactNode } {
     timer.current = setTimeout(() => setToast(null), 2200);
   }, []);
 
-  const node = toast ? (
+  const node = (
     <div
-      key={toast.id}
       role="status"
-      className="anim-toast fixed top-[max(16px,env(safe-area-inset-top))] left-1/2 z-[60] flex items-center gap-2 rounded-full bg-[rgba(28,28,30,0.92)] px-4 py-2.5 text-[15px] font-semibold text-white shadow-lg"
+      className="pointer-events-none fixed inset-x-0 top-[max(16px,env(safe-area-inset-top))] z-[60] flex justify-center px-4"
     >
-      <Icon name="check" size={20} strokeWidth={3} className="anim-pop text-[#30d158]" />
-      {toast.text}
+      {toast && (
+        <div
+          key={toast.id}
+          className="anim-toast flex max-w-full items-center gap-2 rounded-2xl bg-[rgba(28,28,30,0.92)] px-4 py-2.5 text-[15px] font-semibold break-words text-white shadow-lg"
+        >
+          <Icon name="check" size={20} strokeWidth={3} className="anim-pop shrink-0 text-[#30d158]" />
+          <span className="min-w-0">{toast.text}</span>
+        </div>
+      )}
     </div>
-  ) : null;
+  );
 
   return { show, node };
 }
