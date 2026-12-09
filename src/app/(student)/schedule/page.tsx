@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { LargeTitle } from '@/components/ui/LargeTitle';
 import { ScheduleView } from '@/components/ScheduleView';
 import { todayJST } from '@/lib/date';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
@@ -15,11 +16,16 @@ export default async function SchedulePage() {
   const { data: items } = await supabase
     .from('plan_items')
     .select('id, student_id, certification_id, due_on, title, done_at, position, created_at');
-  const model = buildScheduleView(certs ?? [], items ?? [], todayJST());
+  const today = todayJST();
+  const model = buildScheduleView(certs ?? [], items ?? [], today);
+  const upcoming = model.certs
+    .map((c) => c.daysUntilExam)
+    .filter((d): d is number => d !== null && d >= 0);
+  const nearest = upcoming.length > 0 ? Math.min(...upcoming) : null;
   return (
     <main className="flex flex-col gap-4">
-      <h1 className="px-4 text-xl font-bold">予定</h1>
-      <ScheduleView model={model} readOnly={false} />
+      <LargeTitle title="予定" eyebrow={nearest === null ? undefined : `試験まで ${nearest}日`} />
+      <ScheduleView model={model} readOnly={false} today={today} />
     </main>
   );
 }

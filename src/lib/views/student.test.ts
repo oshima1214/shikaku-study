@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildProgressView, buildScheduleView, computeMove, type Certification, type PlanItem, type StudyLog } from './student';
+import { buildProgressView, buildScheduleView, computeMove, weekStrip, type Certification, type PlanItem, type StudyLog } from './student';
 
 const cert = (o: Partial<Certification> & { id: string }): Certification => ({
   student_id: 's',
@@ -228,5 +228,21 @@ describe('computeMove', () => {
       { id: 'a', position: 0 },
       { id: 'c', position: 2 },
     ]);
+  });
+});
+
+describe('weekStrip', () => {
+  it('今日を含む月曜から日曜の7日を返す', () => {
+    const w = weekStrip('2026-12-10', [{ due_on: '2026-12-12', done: false }]);
+    expect(w).toHaveLength(7);
+    expect(w[0]).toMatchObject({ date: '2026-12-07', weekday: '月', day: 7 });
+    expect(w[6].weekday).toBe('日');
+    expect(w.filter((d) => d.today).map((d) => d.day)).toEqual([10]);
+    expect(w.filter((d) => d.hasItem).map((d) => d.day)).toEqual([12]);
+  });
+  it('日曜が今日でも月曜は同じ週の月曜', () => {
+    const w = weekStrip('2026-12-13', []);
+    expect(w[0].date).toBe('2026-12-07');
+    expect(w[6].today).toBe(true);
   });
 });

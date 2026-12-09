@@ -61,7 +61,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
         goalMinutes={goalRes.data?.weekly_goal_minutes ?? 300}
       />
       <h2 className="px-4 font-semibold">予定</h2>
-      <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly />
+      <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly today={today} />
     </main>
   );
 }

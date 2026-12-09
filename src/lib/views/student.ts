@@ -1,3 +1,4 @@
+import { weekStartJST } from '@/lib/date';
 import type { Database } from '@/lib/supabase/types';
 import { daysUntil, isOverdue, scoreSeries, streakDays, totalMinutes, weekMinutes } from '../progress';
 
@@ -175,4 +176,19 @@ export function computeMove(
     .map((i, n) => ({ id: i.id, position: pos[n], old: i.position }))
     .filter((x) => x.position !== x.old)
     .map(({ id, position }) => ({ id, position }));
+}
+
+const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
+
+/** 今日を含む月曜〜日曜の7日。予定がある日に hasItem を立てる */
+export function weekStrip(
+  today: string,
+  items: { due_on: string; done: boolean }[],
+): { date: string; weekday: string; day: number; today: boolean; hasItem: boolean }[] {
+  const start = Date.parse(`${weekStartJST(today)}T00:00:00Z`);
+  const dates = new Set(items.map((i) => i.due_on));
+  return WEEKDAYS.map((weekday, n) => {
+    const date = new Date(start + n * 86400000).toISOString().slice(0, 10);
+    return { date, weekday, day: Number(date.slice(8, 10)), today: date === today, hasItem: dates.has(date) };
+  });
 }
