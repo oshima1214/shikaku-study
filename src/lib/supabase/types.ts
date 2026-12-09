@@ -280,7 +280,7 @@ export type Database = {
       mark_attachments_deleted: { Args: { p_paths: string[] }; Returns: undefined };
       release_storage_ownership: { Args: { p_user: string }; Returns: undefined };
       consume_ai_quota: { Args: { p_limit: number }; Returns: number };
-      refund_ai_quota: { Args: Record<string, never>; Returns: undefined };
+      refund_ai_quota: { Args: { p_student: string }; Returns: undefined };
       ai_quota_remaining: { Args: { p_limit: number }; Returns: number };
     };
     Enums: { [_ in never]: never };

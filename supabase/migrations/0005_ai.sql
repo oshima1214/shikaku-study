@@ -64,8 +64,9 @@ create policy ai_conversations_delete on public.ai_conversations for delete to a
 create policy ai_messages_select on public.ai_messages for select to authenticated
   using (exists (select 1 from public.ai_conversations c
                  where c.id = conversation_id and c.student_id = auth.uid()));
+-- 生徒が入れられるのは自分の発言（role='user'）だけ。AI の返事（'model'）はサーバーが service_role で入れる
 create policy ai_messages_insert on public.ai_messages for insert to authenticated
-  with check (exists (select 1 from public.ai_conversations c
+  with check (role = 'user' and exists (select 1 from public.ai_conversations c
                       where c.id = conversation_id and c.student_id = auth.uid()));
 
 -- ai_usage は RLS 有効・権限なし。下の RPC（security definer）だけが触る
@@ -94,14 +95,14 @@ begin
   return p_limit - v_count;
 end $$;
 
--- 失敗したときに 1 戻す（0 未満にはしない）
-create function public.refund_ai_quota() returns void
+-- 失敗したときに 1 戻す（0 未満にはしない）。service_role 専用
+-- （生徒が自分で呼べると、使った回数を戻して上限をすり抜けられるため）
+create function public.refund_ai_quota(p_student uuid) returns void
 language plpgsql security definer set search_path = public
 as $$
 begin
-  if auth.uid() is null then raise exception '権限がありません'; end if;
   update public.ai_usage set count = count - 1
-  where student_id = auth.uid() and day = public.ai_today() and count > 0;
+  where student_id = p_student and day = public.ai_today() and count > 0;
 end $$;
 
 -- 今日の残り（見るだけ）
@@ -121,8 +122,8 @@ begin
 end $$;
 
 revoke all on function public.consume_ai_quota(int) from public, anon;
-revoke all on function public.refund_ai_quota() from public, anon;
+revoke all on function public.refund_ai_quota(uuid) from public, anon, authenticated;
 revoke all on function public.ai_quota_remaining(int) from public, anon;
 grant execute on function public.consume_ai_quota(int) to authenticated;
-grant execute on function public.refund_ai_quota() to authenticated;
+grant execute on function public.refund_ai_quota(uuid) to service_role;
 grant execute on function public.ai_quota_remaining(int) to authenticated;

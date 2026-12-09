@@ -29,7 +29,8 @@ describe('AI 相談', () => {
     const s = await makeStudent();
     const conv = await newConv(s, 'はじめて');
     await say(s, conv, 'user', 'こんにちは');
-    await say(s, conv, 'model', 'こんにちは！');
+    await asService((c) =>
+      c.query(`insert into ai_messages (conversation_id, role, content) values ($1,'model','こんにちは！')`, [conv]));
     const convs = await asUser(s, async (c) => (await c.query('select * from ai_conversations')).rows);
     expect(convs).toHaveLength(1);
     expect(convs[0].student_id).toBe(s);
@@ -105,22 +106,55 @@ describe('AI 相談', () => {
     await expect(asUser(s, (c) => c.query('delete from ai_usage'))).rejects.toThrow();
   });
 
-  it('refund_ai_quota で 1 戻り、0 未満にならない', async () => {
+  it('refund_ai_quota は service_role だけ。指定した生徒の回数を 1 戻し、0 未満にならない', async () => {
     const s = await makeStudent();
-    const refund = () => asUser(s, (c) => c.query('select refund_ai_quota()'));
-    await refund(); // 行がなくてもエラーにならない
+    const other = await makeStudent('他');
+    const refund = (id: string) => asService((c) => c.query('select refund_ai_quota($1)', [id]));
+    await refund(s); // 行がなくてもエラーにならない
     expect(await remaining(s, 3)).toBe(3);
     await consume(s, 3);
     await consume(s, 3);
+    await consume(other, 3);
     expect(await remaining(s, 3)).toBe(1);
-    await refund();
+    await refund(s);
     expect(await remaining(s, 3)).toBe(2);
-    await refund();
-    await refund();
-    await refund();
+    expect(await remaining(other, 3)).toBe(2); // 他の生徒は変わらない
+    await refund(s);
+    await refund(s);
+    await refund(s);
     expect(await remaining(s, 3)).toBe(3);
-    const r = await sql('select count from ai_usage where student_id=$1', [s]);
-    expect(r.rows[0].count).toBe(0);
+    expect((await sql('select count from ai_usage where student_id=$1', [s])).rows[0].count).toBe(0);
+  });
+
+  it('生徒（authenticated）や anon は refund_ai_quota を呼べない', async () => {
+    const s = await makeStudent();
+    await consume(s, 3);
+    await expect(asUser(s, (c) => c.query('select refund_ai_quota($1)', [s]))).rejects.toThrow();
+    await expect(sql(`set role anon; select refund_ai_quota('${s}')`)).rejects.toThrow();
+    expect(await remaining(s, 3)).toBe(2);
+  });
+
+  it('anon は consume_ai_quota を呼べない', async () => {
+    await expect(sql(`set role anon; select consume_ai_quota(3)`)).rejects.toThrow();
+  });
+
+  it('AI の返事（role=model）は生徒には入れられず、service_role なら入れられる', async () => {
+    const s = await makeStudent();
+    const conv = await newConv(s);
+    await expect(say(s, conv, 'model', 'なりすまし')).rejects.toThrow();
+    await asService((c) =>
+      c.query(`insert into ai_messages (conversation_id, role, content) values ($1,'model','返事')`, [conv]));
+    const rows = await asUser(s, async (c) => (await c.query('select role from ai_messages where conversation_id=$1', [conv])).rows);
+    expect(rows).toEqual([{ role: 'model' }]);
+  });
+
+  it('発言の created_at は now() に上書きされる', async () => {
+    const s = await makeStudent();
+    const conv = await newConv(s);
+    await asUser(s, (c) =>
+      c.query(`insert into ai_messages (conversation_id, role, content, created_at) values ($1,'user','q','2000-01-01')`, [conv]));
+    const r = await sql(`select created_at > now() - interval '1 minute' as ok from ai_messages where conversation_id=$1`, [conv]);
+    expect(r.rows[0].ok).toBe(true);
   });
 
   it('日本時間の日付で数える', async () => {
