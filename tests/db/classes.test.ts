@@ -194,4 +194,37 @@ describe('classes', () => {
   it('anon は RPC を呼べない', async () => {
     await expect(sql(`set role anon; select set_role_student()`)).rejects.toThrow();
   });
+
+  it('生徒はクラスの teacher_code / student_code を読めず、先生は RPC で両方得る', async () => {
+    const t = await makeTeacher();
+    const other = await makeTeacher();
+    const cls = await makeClass(t);
+    const s = await makeStudent();
+    await asUser(s, (c) => c.query('select join_class($1)', [cls.student_code]));
+    await expect(asUser(s, (c) => c.query('select teacher_code from classes'))).rejects.toThrow();
+    await expect(asUser(s, (c) => c.query('select * from classes'))).rejects.toThrow();
+    await expect(asUser(t, (c) => c.query('select teacher_code from classes'))).rejects.toThrow();
+    const codes = await asUser(t, async (c) => (await c.query('select * from get_class_codes($1)', [cls.id])).rows[0]);
+    expect(codes).toEqual({ student_code: cls.student_code, teacher_code: cls.teacher_code });
+    await expect(asUser(s, (c) => c.query('select * from get_class_codes($1)', [cls.id]))).rejects.toThrow('権限がありません');
+    await expect(asUser(other, (c) => c.query('select * from get_class_codes($1)', [cls.id]))).rejects.toThrow('権限がありません');
+  });
+
+  it('同級生は account_name を読めず、先生は get_class_students、本人は get_my_profile で得る', async () => {
+    const t = await makeTeacher();
+    const cls = await makeClass(t);
+    const s1 = await makeStudent('表示名1');
+    const s2 = await makeStudent('表示名2');
+    for (const s of [s1, s2]) await asUser(s, (c) => c.query('select join_class($1)', [cls.student_code]));
+    await sql(`update profiles set account_name='本名2' where id=$1`, [s2]);
+    await expect(asUser(s1, (c) => c.query('select account_name from profiles where id=$1', [s2]))).rejects.toThrow();
+    await expect(asUser(s1, (c) => c.query('select * from profiles where id=$1', [s2]))).rejects.toThrow();
+    const dn = await asUser(s1, async (c) => (await c.query('select display_name from profiles where id=$1', [s2])).rows[0]);
+    expect(dn.display_name).toBe('表示名2');
+    const rows = await asUser(t, async (c) => (await c.query('select * from get_class_students($1)', [cls.id])).rows);
+    expect(rows.find((r) => r.id === s2)).toEqual({ id: s2, display_name: '表示名2', account_name: '本名2' });
+    await expect(asUser(s1, (c) => c.query('select * from get_class_students($1)', [cls.id]))).rejects.toThrow('権限がありません');
+    const me = await asUser(s2, async (c) => (await c.query('select * from get_my_profile()')).rows[0]);
+    expect(me).toEqual({ id: s2, role: 'student', display_name: '表示名2', account_name: '本名2' });
+  });
 });

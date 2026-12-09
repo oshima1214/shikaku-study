@@ -95,8 +95,12 @@ alter table public.class_members enable row level security;
 
 revoke all on public.profiles, public.classes, public.class_teachers, public.class_members
   from anon, authenticated;
-grant select on public.profiles, public.classes, public.class_teachers, public.class_members
-  to authenticated;
+grant select on public.class_teachers, public.class_members to authenticated;
+-- 列単位の select（アプリは `select *` ではなく列を明示すること）:
+--   profiles: id, role, display_name, created_at   （account_name は get_my_profile / get_class_students 経由）
+--   classes : id, name, closed_at, created_by, created_at （コードは get_class_codes 経由。create_class の戻り値には含まれる）
+grant select (id, role, display_name, created_at) on public.profiles to authenticated;
+grant select (id, name, closed_at, created_by, created_at) on public.classes to authenticated;
 -- 本人が変えられるのは表示名だけ（role の変更は service role のみ）
 grant update (display_name) on public.profiles to authenticated;
 
@@ -220,6 +224,34 @@ begin
   update public.classes set closed_at = now() where id = p_class and closed_at is null;
 end $$;
 
+create function public.get_class_codes(p_class uuid)
+returns table (student_code text, teacher_code text)
+language plpgsql stable security definer set search_path = public
+as $$
+begin
+  if not public.is_teacher_of_class(p_class) then raise exception '権限がありません'; end if;
+  return query select c.student_code, c.teacher_code from public.classes c where c.id = p_class;
+end $$;
+
+create function public.get_my_profile()
+returns table (id uuid, role text, display_name text, account_name text)
+language sql stable security definer set search_path = public
+as $$
+  select p.id, p.role, p.display_name, p.account_name from public.profiles p where p.id = auth.uid()
+$$;
+
+create function public.get_class_students(p_class uuid)
+returns table (id uuid, display_name text, account_name text)
+language plpgsql stable security definer set search_path = public
+as $$
+begin
+  if not public.is_teacher_of_class(p_class) then raise exception '権限がありません'; end if;
+  return query
+    select p.id, p.display_name, p.account_name
+    from public.class_members m join public.profiles p on p.id = m.student_id
+    where m.class_id = p_class order by m.joined_at;
+end $$;
+
 -- 関数の実行権限: anon・public からは外し、authenticated にだけ付ける
 do $$
 declare f text;
@@ -228,7 +260,8 @@ begin
     'my_class_ids()', 'is_teacher_of_class(uuid)', 'is_teacher_of_student(uuid)',
     'shares_class_with(uuid)', 'current_role_of_caller()', 'set_role_student()',
     'create_class(text)', 'join_class(text)', 'join_class_as_teacher(text)',
-    'leave_class()', 'remove_student(uuid, uuid)', 'close_class(uuid)'
+    'leave_class()', 'remove_student(uuid, uuid)', 'close_class(uuid)',
+    'get_class_codes(uuid)', 'get_my_profile()', 'get_class_students(uuid)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
