@@ -1,0 +1,26 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { TabBar } from '@/components/TabBar';
+import { getCurrentProfile } from '@/lib/supabase/server';
+
+const STUDENT_TABS = [
+  { href: '/progress', label: '進捗' },
+  { href: '/schedule', label: '予定' },
+];
+
+export default async function StudentLayout({ children }: { children: React.ReactNode }) {
+  const profile = await getCurrentProfile();
+  if (!profile) redirect('/login');
+  return (
+    <div className="mx-auto min-h-screen max-w-xl pb-20">
+      <header className="flex items-center justify-between px-4 py-3">
+        <span className="truncate text-sm text-gray-600">{profile.display_name}</span>
+        <Link href="/settings" className="rounded border border-gray-300 px-3 py-1 text-sm">
+          設定
+        </Link>
+      </header>
+      {children}
+      <TabBar items={STUDENT_TABS} />
+    </div>
+  );
+}

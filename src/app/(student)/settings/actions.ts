@@ -1,0 +1,103 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { createAdminSupabase } from '@/lib/supabase/admin';
+import { createServerSupabase } from '@/lib/supabase/server';
+import { validateCertification } from '@/lib/validation';
+
+export type SettingsState = { error?: string; ok?: boolean };
+
+async function requireUser() {
+  const supabase = await createServerSupabase();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) redirect('/login');
+  return { supabase, user: auth.user };
+}
+
+function done(): SettingsState {
+  revalidatePath('/settings');
+  revalidatePath('/progress');
+  revalidatePath('/schedule');
+  return { ok: true };
+}
+
+export async function updateDisplayName(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase, user } = await requireUser();
+  const name = String(formData.get('display_name') ?? '').trim();
+  if (name.length === 0) return { error: '表示名を入れてください' };
+  if ([...name].length > 50) return { error: '表示名は50文字までです' };
+  const { error } = await supabase.from('profiles').update({ display_name: name }).eq('id', user.id);
+  if (error) return { error: error.message };
+  return done();
+}
+
+function readCertification(formData: FormData) {
+  return validateCertification({
+    name: String(formData.get('name') ?? ''),
+    exam_date: String(formData.get('exam_date') ?? ''),
+  });
+}
+
+export async function addCertification(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  const v = readCertification(formData);
+  if (!v.ok) return { error: v.error };
+  const { error } = await supabase.from('certifications').insert(v.value);
+  if (error) return { error: error.message };
+  return done();
+}
+
+export async function updateCertification(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  const v = readCertification(formData);
+  if (!v.ok) return { error: v.error };
+  const id = String(formData.get('id') ?? '');
+  const { error } = await supabase.from('certifications').update(v.value).eq('id', id);
+  if (error) return { error: error.message };
+  return done();
+}
+
+export async function endCertification(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  const id = String(formData.get('id') ?? '');
+  const { error } = await supabase
+    .from('certifications')
+    .update({ ended_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) return { error: error.message };
+  return done();
+}
+
+export async function deleteCertification(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  const id = String(formData.get('id') ?? '');
+  const { error } = await supabase.from('certifications').delete().eq('id', id);
+  if (error) return { error: error.message };
+  return done();
+}
+
+export async function joinClass(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  const code = String(formData.get('code') ?? '').trim();
+  if (code.length === 0) return { error: 'クラスコードを入れてください' };
+  const { error } = await supabase.rpc('join_class', { p_code: code });
+  if (error) return { error: error.message };
+  return done();
+}
+
+export async function leaveClass(): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc('leave_class');
+  if (error) return { error: error.message };
+  return done();
+}
+
+export async function deleteAccount(): Promise<SettingsState> {
+  const { supabase, user } = await requireUser();
+  const admin = createAdminSupabase();
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return { error: 'アカウントを消せませんでした' };
+  await supabase.auth.signOut().catch(() => undefined);
+  redirect('/login');
+}
