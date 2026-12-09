@@ -29,18 +29,20 @@ export function AiChat({
   initialMessages,
   conversations,
   initialRemaining,
+  hasMoreConversations,
 }: {
   tabs: ReactNode;
   conversationId: string | null;
   initialMessages: AiViewMessage[];
   conversations: ConversationItem[];
-  initialRemaining: number;
+  initialRemaining: number | null;
+  hasMoreConversations: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [messages, setMessages] = useState<AiViewMessage[]>(initialMessages);
   const [currentId, setCurrentId] = useState<string | null>(conversationId);
-  const [remaining, setRemaining] = useState(initialRemaining);
+  const [remaining, setRemaining] = useState<number | null>(initialRemaining);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(false);
@@ -49,6 +51,10 @@ export function AiChat({
   const [initialIds] = useState(() => new Set(initialMessages.map((m) => m.id)));
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  const currentRef = useRef(currentId);
+  useEffect(() => {
+    currentRef.current = currentId;
+  }, [currentId]);
 
   // 会話を切り替えたとき（URL が変わり、手元の会話と違うとき）だけ作り直す。
   // 送信後に URL を ?c=<id> にしたときは、手元の状態をそのまま使う
@@ -63,7 +69,7 @@ export function AiChat({
     }
   }
 
-  const atLimit = remaining <= 0;
+  const atLimit = remaining !== null && remaining <= 0;
   const lastId = messages[messages.length - 1]?.id;
 
   useLayoutEffect(() => {
@@ -90,6 +96,7 @@ export function AiChat({
       setError(q.error);
       return;
     }
+    const sentFrom = currentId;
     const local = makeLocalMessage(q.value, crypto.randomUUID());
     stick.current = true;
     setError(null);
@@ -97,15 +104,16 @@ export function AiChat({
     setMessages((prev) => [...prev, local]);
     setWaiting(true);
     try {
-      const result = await sendAiQuestion({ conversationId: currentId, question: q.value });
+      const result = await sendAiQuestion({ conversationId: sentFrom, question: q.value });
+      if (typeof result.remaining === 'number') setRemaining(result.remaining);
+      // 送っている間に別の会話へ移っていたら、この結果は画面に出さない
+      if (currentRef.current !== sentFrom) return;
       setMessages((prev) => applySendResult(prev, local.id, result));
       if (result.conversationId) {
-        const created = result.conversationId !== currentId;
+        const created = result.conversationId !== sentFrom;
         setCurrentId(result.conversationId);
-        if (created) setSeenProp(result.conversationId);
         if (created) router.replace(`/chat/ai?c=${result.conversationId}`, { scroll: false });
       }
-      if (typeof result.remaining === 'number') setRemaining(result.remaining);
       if (!result.ok) setError(result.error);
     } catch {
       setError(NETWORK_ERROR);
@@ -137,6 +145,7 @@ export function AiChat({
   }
 
   function go(href: string) {
+    if (waiting) return;
     setListOpen(false);
     router.push(href, { scroll: false });
   }
@@ -156,18 +165,18 @@ export function AiChat({
         </div>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[17px] leading-snug font-bold">AI 学習アシスタント</h1>
-          <p className="text-xs text-secondary">今日はあと {Math.max(0, remaining)}回</p>
+          {remaining !== null && <p className="text-xs text-secondary">今日はあと {Math.max(0, remaining)}回</p>}
         </div>
         <button
           type="button"
           onClick={() => setListOpen(true)}
-          className="press min-h-11 shrink-0 rounded-full bg-ground px-4 text-[13px] font-semibold text-accent"
+          disabled={waiting}
+          className="press min-h-11 shrink-0 rounded-full bg-ground px-4 text-[13px] font-semibold text-accent disabled:opacity-50"
         >
           会話
         </button>
       </header>
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white px-3.5">
-        <p className="mt-3 rounded-xl bg-ground px-3 py-2 text-xs leading-relaxed text-secondary">{NOTICE}</p>
         <ul className="flex flex-col gap-1.5 py-3">
           {messages.length === 0 && (
             <li className="flex flex-col items-start">
@@ -202,6 +211,7 @@ export function AiChat({
                 aria-label="AI が考えています"
                 className="anim-msg flex origin-bottom gap-[5px] rounded-bubble bg-bubble-other px-4 py-[13px]"
               >
+                <span className="sr-only">AI が考えています</span>
                 <span className="typing-dot" />
                 <span className="typing-dot" style={{ animationDelay: '.15s' }} />
                 <span className="typing-dot" style={{ animationDelay: '.3s' }} />
@@ -223,6 +233,7 @@ export function AiChat({
           </p>
         )}
         {atLimit && <p className="px-1 text-sm text-secondary">{LIMIT_TEXT}</p>}
+        <p className="px-1 text-xs leading-relaxed text-secondary">{NOTICE}</p>
         <div className="flex items-end gap-2">
           <div className="flex min-w-0 flex-1 items-end rounded-[19px] border border-[#D1D1D6] bg-white pr-1 pl-3.5">
             <textarea
@@ -257,7 +268,7 @@ export function AiChat({
         }
       >
         <div className="flex flex-col gap-3">
-          <Button type="button" variant="plain" onClick={() => go('/chat/ai')}>
+          <Button type="button" variant="plain" disabled={waiting} onClick={() => go('/chat/ai')}>
             ＋ 新しい会話
           </Button>
           {conversations.length === 0 ? (
@@ -269,6 +280,7 @@ export function AiChat({
                   <button
                     type="button"
                     onClick={() => go(`/chat/ai?c=${c.id}`)}
+                    disabled={waiting}
                     aria-current={c.id === currentId ? 'true' : undefined}
                     className="min-h-11 min-w-0 flex-1 px-4 py-2 text-left"
                   >
@@ -288,6 +300,7 @@ export function AiChat({
               ))}
             </ul>
           )}
+          {hasMoreConversations && <p className="py-2 text-center text-xs text-secondary">古い会話は表示していません</p>}
         </div>
       </Sheet>
       {toast.node}

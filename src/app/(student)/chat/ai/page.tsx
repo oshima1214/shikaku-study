@@ -6,6 +6,7 @@ import { dailyLimit } from '@/lib/ai/validation';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 const MSG_LIMIT = 200;
+const CONV_LIMIT = 100;
 
 export default async function AiChatPage({ searchParams }: { searchParams: Promise<{ c?: string | string[] }> }) {
   const profile = await getCurrentProfile();
@@ -16,7 +17,7 @@ export default async function AiChatPage({ searchParams }: { searchParams: Promi
   const c = typeof params.c === 'string' ? params.c : undefined;
 
   const [{ data: convs }, { data: remaining }] = await Promise.all([
-    supabase.from('ai_conversations').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(30),
+    supabase.from('ai_conversations').select('id, title, updated_at').order('updated_at', { ascending: false }).limit(CONV_LIMIT),
     supabase.rpc('ai_quota_remaining', { p_limit: dailyLimit(process.env.AI_DAILY_LIMIT) }),
   ]);
 
@@ -46,7 +47,8 @@ export default async function AiChatPage({ searchParams }: { searchParams: Promi
       conversationId={conversationId}
       initialMessages={messages}
       conversations={convs ?? []}
-      initialRemaining={typeof remaining === 'number' ? remaining : 0}
+      initialRemaining={typeof remaining === 'number' ? remaining : null}
+      hasMoreConversations={(convs ?? []).length >= CONV_LIMIT}
     />
   );
 }

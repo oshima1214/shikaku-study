@@ -64,9 +64,9 @@ create policy ai_conversations_delete on public.ai_conversations for delete to a
 create policy ai_messages_select on public.ai_messages for select to authenticated
   using (exists (select 1 from public.ai_conversations c
                  where c.id = conversation_id and c.student_id = auth.uid()));
--- 生徒が入れられるのは自分の発言（role='user'）だけ。AI の返事（'model'）はサーバーが service_role で入れる
+-- 生徒が入れられるのは自分の発言（role='user'、2000 字まで）だけ。AI の返事（'model'）はサーバーが service_role で入れる
 create policy ai_messages_insert on public.ai_messages for insert to authenticated
-  with check (role = 'user' and exists (select 1 from public.ai_conversations c
+  with check (role = 'user' and char_length(content) <= 2000 and exists (select 1 from public.ai_conversations c
                       where c.id = conversation_id and c.student_id = auth.uid()));
 
 -- ai_usage は RLS 有効・権限なし。下の RPC（security definer）だけが触る

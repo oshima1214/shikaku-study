@@ -41,6 +41,13 @@ describe('AI 相談', () => {
     await asUser(s, (c) => c.query('update ai_conversations set title=$1, updated_at=now() where id=$2', ['新しい', conv]));
   });
 
+  it('生徒が直接入れる発言は 2000 字まで', async () => {
+    const s = await makeStudent();
+    const conv = await newConv(s);
+    await say(s, conv, 'user', 'あ'.repeat(2000));
+    await expect(say(s, conv, 'user', 'あ'.repeat(2001))).rejects.toThrow();
+  });
+
   it('先生・同じクラスの生徒・他人は会話も発言も見えない（0行）', async () => {
     const t = await makeTeacher();
     const s = await makeStudent('A');

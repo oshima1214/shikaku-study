@@ -64,7 +64,8 @@ export async function sendAiQuestion(input: {
     p_limit: dailyLimit(process.env.AI_DAILY_LIMIT),
   });
   if (quotaError) {
-    return { ok: false, error: quotaError.message.includes(LIMIT_ERROR) ? LIMIT_ERROR : SEND_ERROR };
+    if (quotaError.message.includes(LIMIT_ERROR)) return { ok: false, error: LIMIT_ERROR, remaining: 0 };
+    return { ok: false, error: SEND_ERROR };
   }
   const left = typeof remaining === 'number' ? remaining : undefined;
 
