@@ -38,6 +38,8 @@ begin
   if not found then raise exception '権限がありません'; end if;
   new.sender_name := p.display_name;
   new.sender_is_teacher := (p.role = 'teacher');
+  new.created_at := now();
+  new.attachment_deleted_at := null;
   return new;
 end $$;
 

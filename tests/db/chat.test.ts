@@ -122,6 +122,18 @@ describe('chat', () => {
         [cls.id, s, `${other.cls.id}/a.png`]))).rejects.toThrow();
   });
 
+  it('created_at と attachment_deleted_at はクライアントの値が無視される', async () => {
+    const { s, cls } = await setup();
+    const r = await asUser(s, async (c) =>
+      (await c.query(
+        `insert into chat_messages (class_id, sender_id, sender_name, sender_is_teacher, body,
+           attachment_path, attachment_name, attachment_size, attachment_type, created_at, attachment_deleted_at)
+         values ($1, $2, 'x', false, 'b', $3, 'a.png', 10, 'image/png', '2099-01-01', now()) returning *`,
+        [cls.id, s, `${cls.id}/a.png`])).rows[0]);
+    expect(Math.abs(new Date(r.created_at).getTime() - Date.now())).toBeLessThan(60_000);
+    expect(r.attachment_deleted_at).toBeNull();
+  });
+
   it('自分の書き込みは消せる。他人のもの（先生が生徒のものを含む）は消せない（0行）', async () => {
     const { t, s, cls } = await setup();
     const m = await post(s, cls.id, 'x');
