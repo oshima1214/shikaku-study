@@ -69,6 +69,8 @@ export function buildProgressView(
   };
 }
 
+export type ScheduleItem = { id: string; due_on: string; title: string; done: boolean; overdue: boolean };
+
 export type ScheduleViewModel = {
   empty: boolean;
   certs: {
@@ -76,9 +78,10 @@ export type ScheduleViewModel = {
     name: string;
     examDate: string | null;
     daysUntilExam: number | null;
-    items: { id: string; due_on: string; title: string; done: boolean; overdue: boolean }[];
+    items: ScheduleItem[];
     overdueCount: number;
   }[];
+  endedCerts: { id: string; name: string; items: ScheduleItem[] }[];
 };
 
 export function buildScheduleView(
@@ -87,25 +90,30 @@ export function buildScheduleView(
   today: string,
 ): ScheduleViewModel {
   const active = certs.filter((c) => c.ended_at === null);
+  const ended = certs.filter((c) => c.ended_at !== null);
   const sorted = active.slice().sort((a, b) => {
     if (a.exam_date === b.exam_date) return 0;
     if (a.exam_date === null) return 1;
     if (b.exam_date === null) return -1;
     return a.exam_date < b.exam_date ? -1 : 1;
   });
+  // 終了した資格は終わったものとして扱うので、期限切れにはしない
+  const itemsOf = (certId: string, markOverdue: boolean): ScheduleItem[] =>
+    items
+      .filter((i) => i.certification_id === certId)
+      .sort(comparePlanItems)
+      .map((i) => ({
+        id: i.id,
+        due_on: i.due_on,
+        title: i.title,
+        done: i.done_at !== null,
+        overdue: markOverdue && isOverdue(i, today),
+      }));
   return {
     empty: active.length === 0,
+    endedCerts: ended.map((c) => ({ id: c.id, name: c.name, items: itemsOf(c.id, false) })),
     certs: sorted.map((c) => {
-      const own = items
-        .filter((i) => i.certification_id === c.id)
-        .sort(comparePlanItems)
-        .map((i) => ({
-          id: i.id,
-          due_on: i.due_on,
-          title: i.title,
-          done: i.done_at !== null,
-          overdue: isOverdue(i, today),
-        }));
+      const own = itemsOf(c.id, true);
       return {
         id: c.id,
         name: c.name,

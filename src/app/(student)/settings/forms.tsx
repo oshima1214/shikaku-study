@@ -46,13 +46,26 @@ export function DisplayNameForm({ initial }: { initial: string }) {
 }
 
 export function AddCertificationForm() {
-  const [state, action, pending] = useActionState<SettingsState, FormData>(addCertification, {});
+  const [name, setName] = useState('');
+  const [examDate, setExamDate] = useState('');
+  // フォームは送信のたびにリセットされるので、入力は state で持ち、成功したときだけ消す
+  const [state, action, pending] = useActionState<SettingsState, FormData>(
+    async (prev, fd) => {
+      const result = await addCertification(prev, fd);
+      if (result.ok) {
+        setName('');
+        setExamDate('');
+      }
+      return result;
+    },
+    {},
+  );
   return (
     <form action={action} className="flex flex-col gap-2 rounded border border-gray-200 p-3">
       <label htmlFor="new-name" className="text-sm text-gray-600">資格を追加</label>
-      <input id="new-name" name="name" placeholder="資格名" className={input} />
+      <input id="new-name" name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="資格名" className={input} />
       <label htmlFor="new-date" className="text-sm text-gray-600">試験日（わからなければ空でOK）</label>
-      <input id="new-date" name="exam_date" type="date" className={input} />
+      <input id="new-date" name="exam_date" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} className={input} />
       <Err state={state} />
       <button type="submit" disabled={pending} className={primary}>追加</button>
     </form>
@@ -97,6 +110,8 @@ export function CertificationItem({
   ended: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState(name);
+  const [draftDate, setDraftDate] = useState(examDate ?? '');
   const [state, action, pending] = useActionState<SettingsState, FormData>(
     async (prev, fd) => {
       const result = await updateCertification(prev, fd);
@@ -110,8 +125,8 @@ export function CertificationItem({
       {editing ? (
         <form action={action} className="flex flex-col gap-2">
           <input type="hidden" name="id" value={id} />
-          <input name="name" defaultValue={name} aria-label="資格名" className={input} />
-          <input name="exam_date" type="date" defaultValue={examDate ?? ''} aria-label="試験日" className={input} />
+          <input name="name" value={draftName} onChange={(e) => setDraftName(e.target.value)} aria-label="資格名" className={input} />
+          <input name="exam_date" type="date" value={draftDate} onChange={(e) => setDraftDate(e.target.value)} aria-label="試験日" className={input} />
           <Err state={state} />
           <div className="flex gap-2">
             <button type="submit" disabled={pending} className={primary}>保存</button>
@@ -128,7 +143,17 @@ export function CertificationItem({
             <p className="text-sm text-gray-600">試験日: {examDate ?? '未定'}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setEditing(true)} className={secondary}>編集</button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraftName(name);
+                setDraftDate(examDate ?? '');
+                setEditing(true);
+              }}
+              className={secondary}
+            >
+              編集
+            </button>
             {!ended && <SmallForm action={endCertification} id={id} label="終了にする" className={secondary} />}
             <SmallForm
               action={deleteCertification}

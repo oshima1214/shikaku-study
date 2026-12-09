@@ -28,6 +28,10 @@ export function StudyLogForm({
 }) {
   const [state, action, pending] = useActionState<LogState, FormData>(saveStudyLog, {});
   const [minutes, setMinutes] = useState(initial.minutes === null ? '' : String(initial.minutes));
+  const [studiedOn, setStudiedOn] = useState(initial.studied_on);
+  const [memo, setMemo] = useState(initial.memo);
+  const [score, setScore] = useState(initial.score === null ? '' : String(initial.score));
+  const [maxScore, setMaxScore] = useState(initial.max_score === null ? '' : String(initial.max_score));
   const [certId, setCertId] = useState(
     initial.certification_id || (certs.length === 1 ? certs[0].id : ''),
   );
@@ -51,7 +55,7 @@ export function StudyLogForm({
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="studied_on" className="text-sm text-gray-600">日付</label>
-        <input id="studied_on" name="studied_on" type="date" defaultValue={initial.studied_on} required className={input} />
+        <input id="studied_on" name="studied_on" type="date" value={studiedOn} onChange={(e) => setStudiedOn(e.target.value)} required className={input} />
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="minutes" className="text-sm text-gray-600">勉強した時間（分）</label>
@@ -84,14 +88,14 @@ export function StudyLogForm({
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="memo" className="text-sm text-gray-600">メモ（200文字まで）</label>
-        <textarea id="memo" name="memo" rows={3} maxLength={200} defaultValue={initial.memo} className={input} />
+        <textarea id="memo" name="memo" rows={3} maxLength={200} value={memo} onChange={(e) => setMemo(e.target.value)} className={input} />
       </div>
       <fieldset className="flex flex-col gap-1">
         <legend className="text-sm text-gray-600">模試・過去問の点数（あれば）</legend>
         <div className="flex items-center gap-2">
-          <input name="score" type="number" inputMode="numeric" min={0} defaultValue={initial.score ?? ''} aria-label="得点" className={`${input} w-24`} />
+          <input name="score" type="number" inputMode="numeric" min={0} value={score} onChange={(e) => setScore(e.target.value)} aria-label="得点" className={`${input} w-24`} />
           <span>/</span>
-          <input name="max_score" type="number" inputMode="numeric" min={1} defaultValue={initial.max_score ?? ''} aria-label="満点" className={`${input} w-24`} />
+          <input name="max_score" type="number" inputMode="numeric" min={1} value={maxScore} onChange={(e) => setMaxScore(e.target.value)} aria-label="満点" className={`${input} w-24`} />
           <span className="text-sm">点</span>
         </div>
       </fieldset>

@@ -99,6 +99,7 @@ describe('buildScheduleView', () => {
     const v = buildScheduleView([], [], today);
     expect(v.empty).toBe(true);
     expect(v.certs).toEqual([]);
+    expect(v.endedCerts).toEqual([]);
   });
   it('期限が昨日で未完了は overdue、完了済みは overdue でない', () => {
     const v = buildScheduleView(
@@ -128,7 +129,19 @@ describe('buildScheduleView', () => {
     );
     expect(v.certs[0].items.map((i) => i.id)).toEqual(['p1early', 'p1late', 'p2']);
   });
-  it('終了した資格と他資格の項目は含めない', () => {
+  it('終了した資格は endedCerts に入り、期限切れにならず、empty は現役の資格だけで決まる', () => {
+    const v = buildScheduleView(
+      [cert({ id: 'b', ended_at: '2026-12-01T00:00:00Z' })],
+      [item({ id: 'i', certification_id: 'b', due_on: '2026-12-01' })],
+      today,
+    );
+    expect(v.empty).toBe(true);
+    expect(v.certs).toEqual([]);
+    expect(v.endedCerts).toEqual([
+      { id: 'b', name: 'b', items: [{ id: 'i', due_on: '2026-12-01', title: 'i', done: false, overdue: false }] },
+    ]);
+  });
+  it('終了した資格と他資格の項目は certs に含めない', () => {
     const v = buildScheduleView(
       [cert({ id: 'a' }), cert({ id: 'b', ended_at: '2026-12-01T00:00:00Z' })],
       [item({ id: 'i', certification_id: 'b' })],

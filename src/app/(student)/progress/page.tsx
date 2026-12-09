@@ -14,7 +14,9 @@ export default async function ProgressPage() {
     .order('created_at');
   const { data: logs } = await supabase
     .from('study_logs')
-    .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at');
+    .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
+    // PostgREST の行数上限（1000件）に当たっても、新しい記録が残るように新しい順にする
+    .order('studied_on', { ascending: false });
   const model = buildProgressView(certs ?? [], logs ?? [], todayJST());
   return (
     <main className="flex flex-col gap-4">
