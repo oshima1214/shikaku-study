@@ -11,3 +11,64 @@ export function validateCertification(input: CertificationInput): CertificationR
   const exam_date = input.exam_date.trim() === '' ? null : input.exam_date.trim();
   return { ok: true, value: { name, exam_date } };
 }
+
+export type StudyLogInput = {
+  certification_id: string;
+  studied_on: string;
+  minutes: string;
+  memo: string;
+  score: string;
+  max_score: string;
+};
+
+export type StudyLogResult =
+  | {
+      ok: true;
+      value: {
+        certification_id: string;
+        studied_on: string;
+        minutes: number;
+        memo: string | null;
+        score: number | null;
+        max_score: number | null;
+      };
+    }
+  | { ok: false; error: string };
+
+const INT = /^-?\d+$/;
+
+export function validateStudyLog(input: StudyLogInput): StudyLogResult {
+  const certification_id = input.certification_id.trim();
+  if (certification_id === '') return { ok: false, error: '資格を選んでください' };
+  const studied_on = input.studied_on.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(studied_on)) return { ok: false, error: '日付を入れてください' };
+
+  const minutesText = input.minutes.trim();
+  const minutes = INT.test(minutesText) ? Number(minutesText) : NaN;
+  if (!(minutes >= 1 && minutes <= 1440)) {
+    return { ok: false, error: '勉強時間は1〜1440分で入れてください' };
+  }
+
+  const memoText = input.memo.trim();
+  if ([...memoText].length > 200) return { ok: false, error: 'メモは200文字までです' };
+  const memo = memoText === '' ? null : memoText;
+
+  const scoreText = input.score.trim();
+  const maxText = input.max_score.trim();
+  if ((scoreText === '') !== (maxText === '')) {
+    return { ok: false, error: '得点と満点は両方入れてください' };
+  }
+  if (scoreText === '') {
+    return {
+      ok: true,
+      value: { certification_id, studied_on, minutes, memo, score: null, max_score: null },
+    };
+  }
+  const max_score = INT.test(maxText) ? Number(maxText) : NaN;
+  if (!(max_score >= 1)) return { ok: false, error: '満点は1以上で入れてください' };
+  const score = INT.test(scoreText) ? Number(scoreText) : NaN;
+  if (!(score >= 0 && score <= max_score)) {
+    return { ok: false, error: '得点は0から満点までで入れてください' };
+  }
+  return { ok: true, value: { certification_id, studied_on, minutes, memo, score, max_score } };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCertification } from './validation';
+import { validateCertification, validateStudyLog } from './validation';
 
 describe('validateCertification', () => {
   it('正常: 前後の空白を除く', () => {
@@ -24,6 +24,80 @@ describe('validateCertification', () => {
     expect(validateCertification({ name: 'あ'.repeat(101), exam_date: '' })).toEqual({
       ok: false,
       error: '資格名は100文字までです',
+    });
+  });
+});
+
+describe('validateStudyLog', () => {
+  const base = {
+    certification_id: 'c1',
+    studied_on: '2026-12-08',
+    minutes: '60',
+    memo: '',
+    score: '',
+    max_score: '',
+  };
+  const minutesErr = { ok: false, error: '勉強時間は1〜1440分で入れてください' };
+  it('時間が範囲外・数字でないならエラー', () => {
+    expect(validateStudyLog({ ...base, minutes: '0' })).toEqual(minutesErr);
+    expect(validateStudyLog({ ...base, minutes: '1441' })).toEqual(minutesErr);
+    expect(validateStudyLog({ ...base, minutes: 'abc' })).toEqual(minutesErr);
+    expect(validateStudyLog({ ...base, minutes: '1.5' })).toEqual(minutesErr);
+  });
+  it('得点だけ・満点だけはエラー', () => {
+    const msg = { ok: false, error: '得点と満点は両方入れてください' };
+    expect(validateStudyLog({ ...base, score: '80', max_score: '' })).toEqual(msg);
+    expect(validateStudyLog({ ...base, score: '', max_score: '100' })).toEqual(msg);
+  });
+  it('得点が満点を超えるとエラー', () => {
+    expect(validateStudyLog({ ...base, score: '101', max_score: '100' })).toEqual({
+      ok: false,
+      error: '得点は0から満点までで入れてください',
+    });
+    expect(validateStudyLog({ ...base, score: '-1', max_score: '100' })).toEqual({
+      ok: false,
+      error: '得点は0から満点までで入れてください',
+    });
+  });
+  it('満点が0以下ならエラー', () => {
+    expect(validateStudyLog({ ...base, score: '0', max_score: '0' })).toEqual({
+      ok: false,
+      error: '満点は1以上で入れてください',
+    });
+  });
+  it('メモは200文字まで', () => {
+    expect(validateStudyLog({ ...base, memo: 'あ'.repeat(201) })).toEqual({
+      ok: false,
+      error: 'メモは200文字までです',
+    });
+    expect(validateStudyLog({ ...base, memo: 'あ'.repeat(200) }).ok).toBe(true);
+  });
+  it('正常値', () => {
+    expect(
+      validateStudyLog({ ...base, memo: ' 過去問 ', score: '72', max_score: '100' }),
+    ).toEqual({
+      ok: true,
+      value: {
+        certification_id: 'c1',
+        studied_on: '2026-12-08',
+        minutes: 60,
+        memo: '過去問',
+        score: 72,
+        max_score: 100,
+      },
+    });
+  });
+  it('点数・メモなしは null', () => {
+    expect(validateStudyLog(base)).toEqual({
+      ok: true,
+      value: {
+        certification_id: 'c1',
+        studied_on: '2026-12-08',
+        minutes: 60,
+        memo: null,
+        score: null,
+        max_score: null,
+      },
     });
   });
 });
