@@ -1,4 +1,5 @@
-import Link from 'next/link';
+import { LargeTitle } from '@/components/ui/LargeTitle';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function TeacherChatListPage() {
@@ -21,26 +22,19 @@ export default async function TeacherChatListPage() {
   const open = all.filter((c) => c.closed_at === null);
   const closed = all.filter((c) => c.closed_at !== null);
 
-  const item = (c: { id: string; name: string }, ended: boolean) => (
-    <li key={c.id}>
-      <Link
-        href={`/teacher/chat/${c.id}`}
-        className="block rounded border border-gray-200 px-4 py-3 font-semibold"
-      >
-        {c.name}
-        {ended && <span className="ml-2 text-sm font-normal text-gray-500">終了</span>}
-      </Link>
-    </li>
+  // クラスごとの未読の数は取れる仕組みがない（全体の数だけ）ので出さない
+  const row = (c: { id: string; name: string }) => (
+    <ListRow key={c.id} href={`/teacher/chat/${c.id}`} chevron>
+      <span className="block truncate font-semibold">{c.name}</span>
+    </ListRow>
   );
 
   return (
-    <main className="flex flex-col gap-4 px-4">
-      <h1 className="text-xl font-bold">チャット</h1>
-      {all.length === 0 && <p className="text-sm text-gray-600">担当のクラスがありません</p>}
-      <ul className="flex flex-col gap-2">
-        {open.map((c) => item(c, false))}
-        {closed.map((c) => item(c, true))}
-      </ul>
+    <main className="mx-auto flex max-w-xl flex-col gap-5">
+      <LargeTitle title="チャット" />
+      {all.length === 0 && <p className="px-5 text-sm text-secondary">担当のクラスがありません</p>}
+      {open.length > 0 && <ListGroup>{open.map(row)}</ListGroup>}
+      {closed.length > 0 && <ListGroup title="終了したクラス">{closed.map(row)}</ListGroup>}
     </main>
   );
 }

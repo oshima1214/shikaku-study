@@ -20,3 +20,15 @@ export async function loadRecentMessages(
     .limit(CHAT_PAGE_SIZE);
   return (data ?? []).reverse();
 }
+
+/** クラスの先生と生徒の人数（ヘッダー用）。 */
+export async function loadMemberCounts(
+  supabase: SupabaseClient<Database>,
+  classId: string,
+): Promise<{ teachers: number; students: number }> {
+  const [t, s] = await Promise.all([
+    supabase.from('class_teachers').select('teacher_id', { count: 'exact', head: true }).eq('class_id', classId),
+    supabase.from('class_members').select('student_id', { count: 'exact', head: true }).eq('class_id', classId),
+  ]);
+  return { teachers: t.count ?? 0, students: s.count ?? 0 };
+}

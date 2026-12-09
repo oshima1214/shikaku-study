@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { markRead } from '@/app/chat/actions';
 import { loadRecentMessages } from '@/lib/chat/load';
 import { toChatItems, type ChatMessageRow } from '@/lib/chat/view';
 import { todayJST } from '@/lib/date';
 import { getBrowserSupabase } from '@/lib/supabase/browser';
+import { Icon } from '@/components/ui/Icon';
 import { Composer } from './Composer';
 import { MessageItem } from './MessageItem';
 
@@ -16,12 +17,16 @@ export function ChatRoom({
   className,
   meId,
   closed,
+  teacherCount,
+  studentCount,
   initialRows,
 }: {
   classId: string;
   className: string;
   meId: string;
   closed: boolean;
+  teacherCount: number;
+  studentCount: number;
   initialRows: ChatMessageRow[];
 }) {
   const [rows, setRows] = useState<ChatMessageRow[]>(initialRows);
@@ -30,6 +35,8 @@ export function ChatRoom({
   const [urlRefresh, setUrlRefresh] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
+  // 最初からあった分は動かさず、あとから来た分だけ出現の動きを付ける
+  const [initialIds] = useState(() => new Set(initialRows.map((r) => r.id)));
 
   const items = toChatItems(rows, meId, todayJST());
 
@@ -182,24 +189,44 @@ export function ChatRoom({
 
   return (
     <div className="flex h-[calc(100dvh-9rem)] min-h-64 flex-col">
-      <h1 className="truncate px-4 pb-2 text-xl font-bold">{className}</h1>
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3">
+      <header className="flex items-center gap-2.5 border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150">
+        <div
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF9F0A] to-[#FF375F] text-white"
+        >
+          <Icon name="people" size={20} />
+        </div>
+        <div className="min-w-0">
+          <h1 className="truncate text-[17px] leading-snug font-bold">{className}</h1>
+          <p className="text-xs text-secondary">
+            先生 {teacherCount}人・生徒 {studentCount}人
+          </p>
+        </div>
+      </header>
+      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-white px-3.5">
         {items.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">まだメッセージはありません</p>
+          <p className="py-8 text-center text-sm text-secondary">まだメッセージはありません</p>
         ) : (
-          <ul className="flex flex-col gap-3 py-2">{items.map((item) => (
-              <MessageItem
-                key={item.id}
-                item={item}
-                url={item.attachment ? urls[item.attachment.path] : undefined}
-                onDeleted={onDeleted}
-                onImageLoad={onImageLoad}
-              />
-            ))}</ul>
+          <ul className="flex flex-col gap-1.5 py-3">
+            {items.map((item) => (
+              <Fragment key={item.id}>
+                {item.dayLabel && (
+                  <li className="my-1 self-center text-xs font-semibold text-secondary">{item.dayLabel}</li>
+                )}
+                <MessageItem
+                  item={item}
+                  animate={!initialIds.has(item.id)}
+                  url={item.attachment ? urls[item.attachment.path] : undefined}
+                  onDeleted={onDeleted}
+                  onImageLoad={onImageLoad}
+                />
+              </Fragment>
+            ))}
+          </ul>
         )}
       </div>
       {closed ? (
-        <p className="border-t border-gray-200 px-4 py-3 text-center text-sm text-gray-600">
+        <p className="border-t-[0.5px] border-separator bg-white px-4 py-3 text-center text-sm text-secondary">
           このクラスは終了しています
         </p>
       ) : (

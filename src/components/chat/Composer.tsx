@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { sendMessage } from '@/app/chat/actions';
+import { Icon } from '@/components/ui/Icon';
 import { shouldShrink, shrinkImage } from '@/lib/chat/image';
 import { buildAttachmentPath, checkFile } from '@/lib/chat/validation';
 import type { ChatMessageRow } from '@/lib/chat/view';
@@ -74,16 +75,18 @@ export function Composer({
     if (file) await send(file);
   }
 
+  const hasText = body.trim().length > 0;
+
   return (
     <form
-      className="flex flex-col gap-2 border-t border-gray-200 bg-white px-3 py-2"
+      className="flex flex-col gap-1 border-t-[0.5px] border-separator bg-white/90 px-3 py-2 backdrop-blur-xl"
       onSubmit={(e) => {
         e.preventDefault();
         if (!busy) void send(null);
       }}
     >
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="px-1 text-sm text-alert-text">
           {error}
         </p>
       )}
@@ -93,24 +96,33 @@ export function Composer({
           type="button"
           onClick={() => fileInput.current?.click()}
           disabled={busy}
-          className="min-h-11 shrink-0 rounded border border-gray-300 px-3 text-sm disabled:opacity-50"
+          aria-label="写真やファイルを送る"
+          className="press flex size-11 shrink-0 items-center justify-center rounded-full text-[#3C3C43] disabled:opacity-50"
         >
-          ファイル
+          <span className="flex size-9 items-center justify-center rounded-full bg-ground">
+            <Icon name="plus" size={20} strokeWidth={2.4} />
+          </span>
         </button>
-        <textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          rows={2}
-          aria-label="メッセージ"
-          className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
-        />
-        <button
-          type="submit"
-          disabled={busy}
-          className="min-h-11 shrink-0 rounded bg-blue-600 px-4 font-semibold text-white disabled:opacity-50"
-        >
-          {busy ? '送信中…' : '送信'}
-        </button>
+        <div className="flex min-w-0 flex-1 items-end rounded-[19px] border border-[#D1D1D6] bg-white pr-1 pl-3.5">
+          <textarea
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            rows={1}
+            aria-label="メッセージ"
+            placeholder="クラスにメッセージ"
+            className="max-h-28 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-[10px] text-base leading-6 text-black outline-none"
+          />
+          <button
+            type="submit"
+            disabled={busy || !hasText}
+            aria-label={busy ? '送信中' : '送信'}
+            className={`my-[7px] flex size-[30px] shrink-0 items-center justify-center rounded-full text-white transition-[transform,background-color] duration-300 ease-[cubic-bezier(.3,1.6,.5,1)] ${
+              hasText && !busy ? 'scale-100 bg-accent' : 'scale-[.85] bg-disabled'
+            }`}
+          >
+            <Icon name="arrowUp" size={16} strokeWidth={3} />
+          </button>
+        </div>
       </div>
     </form>
   );

@@ -1,7 +1,8 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChatRoom } from '@/components/chat/ChatRoom';
-import { loadRecentMessages } from '@/lib/chat/load';
+import { LargeTitle } from '@/components/ui/LargeTitle';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { loadMemberCounts, loadRecentMessages } from '@/lib/chat/load';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function ChatPage() {
@@ -24,23 +25,29 @@ export default async function ChatPage() {
 
   if (!cls) {
     return (
-      <main className="flex flex-col gap-3 px-4">
-        <h1 className="text-xl font-bold">チャット</h1>
-        <p className="text-sm text-gray-700">クラスに入るとチャットが使えます</p>
-        <Link href="/settings" className="text-sm text-blue-600 underline">
-          設定でクラスに入る
-        </Link>
+      <main className="flex flex-col gap-3">
+        <LargeTitle title="チャット" />
+        <ListGroup footer="クラスに入るとチャットが使えます">
+          <ListRow href="/settings" chevron>
+            設定でクラスに入る
+          </ListRow>
+        </ListGroup>
       </main>
     );
   }
 
-  const rows = await loadRecentMessages(supabase, cls.id);
+  const [rows, counts] = await Promise.all([
+    loadRecentMessages(supabase, cls.id),
+    loadMemberCounts(supabase, cls.id),
+  ]);
   return (
     <ChatRoom
       classId={cls.id}
       className={cls.name}
       meId={profile.id}
       closed={cls.closed_at !== null}
+      teacherCount={counts.teachers}
+      studentCount={counts.students}
       initialRows={rows}
     />
   );

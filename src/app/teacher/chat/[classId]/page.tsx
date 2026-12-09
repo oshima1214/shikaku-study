@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { ChatRoom } from '@/components/chat/ChatRoom';
-import { loadRecentMessages } from '@/lib/chat/load';
+import { loadMemberCounts, loadRecentMessages } from '@/lib/chat/load';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function TeacherChatPage({ params }: { params: Promise<{ classId: string }> }) {
@@ -23,13 +23,18 @@ export default async function TeacherChatPage({ params }: { params: Promise<{ cl
     .maybeSingle();
   if (!cls) notFound();
 
-  const rows = await loadRecentMessages(supabase, cls.id);
+  const [rows, counts] = await Promise.all([
+    loadRecentMessages(supabase, cls.id),
+    loadMemberCounts(supabase, cls.id),
+  ]);
   return (
     <ChatRoom
       classId={cls.id}
       className={cls.name}
       meId={me.id}
       closed={cls.closed_at !== null}
+      teacherCount={counts.teachers}
+      studentCount={counts.students}
       initialRows={rows}
     />
   );

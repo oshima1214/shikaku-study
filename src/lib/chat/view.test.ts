@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toChatItems, withDownloadName, type ChatMessageRow } from './view';
+import { dayLabel, toChatItems, withDownloadName, type ChatMessageRow } from './view';
 
 const row = (o: Partial<ChatMessageRow>): ChatMessageRow => ({
   id: 'm', class_id: 'c', sender_id: 'u2', sender_name: '太郎', sender_is_teacher: false,
@@ -40,6 +40,48 @@ describe('toChatItems', () => {
     expect(file.attachment?.kind).toBe('file');
     expect(del.attachment?.kind).toBe('deleted');
     expect(none.attachment).toBeNull();
+  });
+});
+
+describe('toChatItems の showName / gapBefore / dayLabel', () => {
+  const at = (n: number) => `2026-12-10T0${n}:00:00Z`;
+  it('同じ人が3つ続くと showName は最初だけ、gapBefore は話す人が変わる所だけ', () => {
+    const items = toChatItems([
+      row({ id: '1', sender_id: 'u2', created_at: at(1) }),
+      row({ id: '2', sender_id: 'u2', created_at: at(2) }),
+      row({ id: '3', sender_id: 'u2', created_at: at(3) }),
+      row({ id: '4', sender_id: 'u3', sender_name: '花子', created_at: at(4) }),
+    ], 'me', TODAY);
+    expect(items.map((i) => i.showName)).toEqual([true, false, false, true]);
+    expect(items.map((i) => i.gapBefore)).toEqual([false, false, false, true]);
+  });
+  it('自分は showName が常に false。自分と他人の切り替えで gapBefore', () => {
+    const items = toChatItems([
+      row({ id: '1', sender_id: 'me', created_at: at(1) }),
+      row({ id: '2', sender_id: 'me', created_at: at(2) }),
+      row({ id: '3', sender_id: 'u2', created_at: at(3) }),
+      row({ id: '4', sender_id: 'me', created_at: at(4) }),
+    ], 'me', TODAY);
+    expect(items.map((i) => i.showName)).toEqual([false, false, true, false]);
+    expect(items.map((i) => i.gapBefore)).toEqual([false, false, true, true]);
+  });
+  it('日付が変わると同じ人でも showName が true、dayLabel が付く', () => {
+    const items = toChatItems([
+      row({ id: '1', created_at: '2026-12-09T03:00:00Z' }),
+      row({ id: '2', created_at: '2026-12-09T04:00:00Z' }),
+      row({ id: '3', created_at: '2026-12-10T03:00:00Z' }),
+    ], 'me', TODAY);
+    expect(items.map((i) => i.dayLabel)).toEqual(['12月9日', null, '今日']);
+    expect(items.map((i) => i.showName)).toEqual([true, false, true]);
+  });
+});
+
+describe('dayLabel', () => {
+  it('今日は「今日」、ほかは M月D日（日本時間）', () => {
+    expect(dayLabel('2026-12-10T03:00:00Z', TODAY)).toBe('今日');
+    expect(dayLabel('2026-12-09T15:30:00Z', TODAY)).toBe('今日');
+    expect(dayLabel('2026-12-09T14:59:00Z', TODAY)).toBe('12月9日');
+    expect(dayLabel('2026-01-05T03:00:00Z', TODAY)).toBe('1月5日');
   });
 });
 
