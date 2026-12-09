@@ -73,6 +73,22 @@ export async function removeSubscription(endpoint: string): Promise<Notification
   return { ok: true };
 }
 
+/** この endpoint が本人の購読として保存されているか（RLS で本人の行だけ見える） */
+export async function hasSubscription(endpoint: string): Promise<boolean> {
+  const { supabase } = await requireUser();
+  if (typeof endpoint !== 'string' || endpoint.length === 0) return false;
+  try {
+    const { data, error } = await supabase
+      .from('push_subscriptions')
+      .select('id')
+      .eq('endpoint', endpoint)
+      .maybeSingle();
+    return !error && data !== null;
+  } catch {
+    return false;
+  }
+}
+
 export async function sendTestNotification(): Promise<NotificationResult> {
   const { supabase } = await requireUser();
   const failed: NotificationResult = { ok: false, error: 'テスト通知を送れませんでした' };
@@ -81,7 +97,7 @@ export async function sendTestNotification(): Promise<NotificationResult> {
       .from('push_subscriptions')
       .select('id, endpoint, p256dh, auth');
     if (error) return failed;
-    if (!subs || subs.length === 0) return failed;
+    if (!subs || subs.length === 0) return { ok: false, error: 'この端末の通知がオンになっていません' };
     let sent = 0;
     const dead: string[] = [];
     let notConfigured = false;

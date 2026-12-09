@@ -1,13 +1,15 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { useToast } from '@/components/ui/Toast';
 import { installState, type InstallState } from '@/lib/pwa/install';
+import { withTimeout } from '@/lib/notifications/timeout';
 import { urlBase64ToUint8Array } from '@/lib/notifications/vapid';
 import type { NotificationSettingsValue } from '@/lib/notifications/validation';
 import {
+  hasSubscription,
   saveNotificationSettings,
   saveSubscription,
   sendTestNotification,
@@ -16,6 +18,7 @@ import {
 
 const fieldClass =
   'min-h-11 rounded-field bg-ground px-3 text-base text-ink outline-none focus:ring-2 focus:ring-accent';
+const ENABLE_FAILED = '通知をオンにできませんでした。ページを開き直してもう一度試してください';
 const NOT_CONFIGURED = '通知の設定がまだ終わっていません（管理者に連絡してください）';
 
 /** サーバーアクションを呼ぶ。通信の失敗でも画面が固まらないようにする（リダイレクトはそのまま通す） */
@@ -73,6 +76,36 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
   const [override, setOverride] = useState<InstallState | null>(null);
   const state = override ?? detected;
   const setState = setOverride;
+  const [saveError, setSaveError] = useState<string>();
+
+  // 許可済みでも、この端末の購読がなければ「オンにする」に戻す。購読があるのに本人の行がなければ静かに保存し直す
+  useEffect(() => {
+    if (detected !== 'granted') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const reg = await withTimeout(navigator.serviceWorker.getRegistration(), 5000, 'timeout');
+        const sub = await reg?.pushManager.getSubscription();
+        if (cancelled) return;
+        if (!sub) {
+          setOverride('default');
+          return;
+        }
+        if (!(await hasSubscription(sub.endpoint))) {
+          const json = sub.toJSON();
+          await saveSubscription({
+            endpoint: json.endpoint ?? '',
+            keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
+          });
+        }
+      } catch {
+        // 確かめられなくても画面はそのまま
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [detected]);
   const [form, setForm] = useState(initial);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
@@ -84,8 +117,10 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
     setError(undefined);
     try {
       await fn();
-    } catch {
-      setError('うまくいきませんでした。もう一度お試しください');
+    } catch (e) {
+      const digest = (e as { digest?: unknown } | null)?.digest;
+      if (typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')) throw e;
+      setError(e instanceof Error && e.message === ENABLE_FAILED ? ENABLE_FAILED : 'うまくいきませんでした。もう一度お試しください');
     } finally {
       setPending(false);
     }
@@ -103,14 +138,18 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
         setState(permission === 'denied' ? 'denied' : 'default');
         return;
       }
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await withTimeout(navigator.serviceWorker.ready, 10000, ENABLE_FAILED);
       const existing = await registration.pushManager.getSubscription();
       const subscription =
         existing ??
-        (await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(publicKey),
-        }));
+        (await withTimeout(
+          registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(publicKey),
+          }),
+          10000,
+          ENABLE_FAILED,
+        ));
       const json = subscription.toJSON();
       const r = await call(
         () =>
@@ -137,9 +176,10 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
+    setSaveError(undefined);
     return run(async () => {
       const r = await call(() => saveNotificationSettings(form), '設定を保存できませんでした');
-      if (!r.ok) setError(r.error);
+      if (!r.ok) setSaveError(r.error);
       else toast.show('通知の設定を保存しました');
     });
   };
@@ -234,6 +274,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
               className={fieldClass}
             />
           </div>
+          <Err message={saveError} />
           <Button type="submit" disabled={pending} className="w-full">保存</Button>
         </form>
       </ListGroup>
