@@ -12,6 +12,7 @@ export type Database = {
           role: Role | null;
           display_name: string;
           account_name: string;
+          weekly_goal_minutes: number;
           created_at: string;
         };
         Insert: {
@@ -19,6 +20,7 @@ export type Database = {
           role?: Role | null;
           display_name: string;
           account_name: string;
+          weekly_goal_minutes?: number;
           created_at?: string;
         };
         Update: {
@@ -26,6 +28,7 @@ export type Database = {
           role?: Role | null;
           display_name?: string;
           account_name?: string;
+          weekly_goal_minutes?: number;
           created_at?: string;
         };
         Relationships: [];
@@ -231,6 +234,7 @@ export type Database = {
           role: Role | null;
           display_name: string;
           account_name: string;
+          weekly_goal_minutes: number;
         }[];
       };
       create_class: {

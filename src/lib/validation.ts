@@ -98,3 +98,14 @@ export function validateClassName(input: string): ClassNameResult {
   if ([...name].length > 50) return { ok: false, error: 'クラス名は50文字までです' };
   return { ok: true, value: name };
 }
+
+export type WeeklyGoalResult = { ok: true; value: number } | { ok: false; error: string };
+
+export function validateWeeklyGoal(input: string): WeeklyGoalResult {
+  const text = input.trim();
+  const n = Number(text);
+  if (text === '' || !Number.isInteger(n) || n < 30 || n > 3000) {
+    return { ok: false, error: '目標は30分から50時間の間で選んでください' };
+  }
+  return { ok: true, value: n };
+}

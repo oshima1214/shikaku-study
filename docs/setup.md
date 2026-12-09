@@ -60,8 +60,9 @@ npx supabase db push
 3. `supabase/migrations/0001_profiles_classes.sql` を開き、中身をすべてコピーして貼り付け、「Run」を押します。
 4. 同じように、`supabase/migrations/0002_study_data.sql` を貼り付けて実行します。
 5. 同じように、`supabase/migrations/0003_chat.sql` を貼り付けて実行します。
+6. 同じように、`supabase/migrations/0004_weekly_goal.sql` を貼り付けて実行します。
 
-ファイル名の番号の小さい順（0001 → 0002 → 0003）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0002 → 0003 → 0004）に実行してください。順番を間違えるとエラーになります。
 
 #### チャットの設定を確かめる
 

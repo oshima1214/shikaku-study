@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { validateCertification } from '@/lib/validation';
+import { validateCertification, validateWeeklyGoal } from '@/lib/validation';
 
 export type SettingsState = { error?: string; ok?: boolean };
 
@@ -29,6 +29,16 @@ export async function updateDisplayName(_prev: SettingsState, formData: FormData
   if ([...name].length > 50) return { error: '表示名は50文字までです' };
   const { error } = await supabase.from('profiles').update({ display_name: name }).eq('id', user.id);
   if (error) return { error: error.message };
+  return done();
+}
+
+export async function updateWeeklyGoal(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase, user } = await requireUser();
+  const v = validateWeeklyGoal(String(formData.get('weekly_goal_minutes') ?? ''));
+  if (!v.ok) return { error: v.error };
+  const { error } = await supabase.from('profiles').update({ weekly_goal_minutes: v.value }).eq('id', user.id);
+  if (error) return { error: '目標を保存できませんでした' };
+  revalidatePath('/');
   return done();
 }
 

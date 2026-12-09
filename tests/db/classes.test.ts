@@ -225,6 +225,6 @@ describe('classes', () => {
     expect(rows.find((r) => r.id === s2)).toEqual({ id: s2, display_name: '表示名2', account_name: '本名2' });
     await expect(asUser(s1, (c) => c.query('select * from get_class_students($1)', [cls.id]))).rejects.toThrow('権限がありません');
     const me = await asUser(s2, async (c) => (await c.query('select * from get_my_profile()')).rows[0]);
-    expect(me).toEqual({ id: s2, role: 'student', display_name: '表示名2', account_name: '本名2' });
+    expect(me).toEqual({ id: s2, role: 'student', display_name: '表示名2', account_name: '本名2', weekly_goal_minutes: 300 });
   });
 });

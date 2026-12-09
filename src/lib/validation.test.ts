@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCertification, validateClassName, validatePlanItem, validateStudyLog } from './validation';
+import { validateCertification, validateClassName, validatePlanItem, validateStudyLog, validateWeeklyGoal } from './validation';
 
 describe('validateCertification', () => {
   it('正常: 前後の空白を除く', () => {
@@ -137,5 +137,21 @@ describe('validateClassName', () => {
   it('50文字まで', () => {
     expect(validateClassName('あ'.repeat(50)).ok).toBe(true);
     expect(validateClassName('あ'.repeat(51))).toEqual({ ok: false, error: 'クラス名は50文字までです' });
+  });
+});
+
+describe('validateWeeklyGoal', () => {
+  it('正常: 整数の分', () => {
+    expect(validateWeeklyGoal('600')).toEqual({ ok: true, value: 600 });
+    expect(validateWeeklyGoal('30')).toEqual({ ok: true, value: 30 });
+    expect(validateWeeklyGoal('3000')).toEqual({ ok: true, value: 3000 });
+  });
+  it('範囲外・数でないものはエラー', () => {
+    const msg = { ok: false, error: '目標は30分から50時間の間で選んでください' };
+    expect(validateWeeklyGoal('29')).toEqual(msg);
+    expect(validateWeeklyGoal('abc')).toEqual(msg);
+    expect(validateWeeklyGoal('3001')).toEqual(msg);
+    expect(validateWeeklyGoal('')).toEqual(msg);
+    expect(validateWeeklyGoal('60.5')).toEqual(msg);
   });
 });
