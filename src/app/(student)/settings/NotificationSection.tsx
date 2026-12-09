@@ -4,12 +4,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { useToast } from '@/components/ui/Toast';
-import { installState, type InstallState } from '@/lib/pwa/install';
+import { detectInstallState } from '@/lib/pwa/detect';
+import { IOS_ADD_TO_HOME_STEPS, type InstallState } from '@/lib/pwa/install';
 import { withTimeout } from '@/lib/notifications/timeout';
 import { urlBase64ToUint8Array } from '@/lib/notifications/vapid';
 import type { NotificationSettingsValue } from '@/lib/notifications/validation';
 import {
   hasSubscription,
+  removeSubscription,
   saveNotificationSettings,
   saveSubscription,
   sendTestNotification,
@@ -57,22 +59,9 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 
 const subscribeNever = () => () => {};
 
-function detectState(): InstallState {
-  const standalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as unknown as { standalone?: boolean }).standalone === true;
-  const hasPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  return installState({
-    userAgent: navigator.userAgent,
-    standalone,
-    hasPush,
-    permission: hasPush ? Notification.permission : null,
-  });
-}
-
 export function NotificationSection({ initial }: { initial: NotificationSettingsValue }) {
   // 端末の状態は画面を開いたとき（クライアントだけ）に読む。サーバー側の描画では null
-  const detected = useSyncExternalStore(subscribeNever, detectState, () => null);
+  const detected = useSyncExternalStore(subscribeNever, detectInstallState, () => null);
   const [override, setOverride] = useState<InstallState | null>(null);
   const state = override ?? detected;
   const setState = setOverride;
@@ -174,6 +163,27 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
       else toast.show('テスト通知を送りました');
     });
 
+  // 先にブラウザの購読をやめる（サーバーの行だけ消すと、次に開いたとき静かに保存し直されるため）。
+  // サーバーの行が消せなくても、送ったときに 404/410 になって消える
+  const stop = () =>
+    run(async () => {
+      const reg = await withTimeout(navigator.serviceWorker.getRegistration(), 5000, 'timeout');
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        const endpoint = sub.endpoint;
+        await sub.unsubscribe();
+        const r = await call(() => removeSubscription(endpoint), '通知を解除できませんでした');
+        setState('default');
+        if (!r.ok) {
+          setError(r.error);
+          return;
+        }
+      } else {
+        setState('default');
+      }
+      toast.show('この端末の通知をやめました');
+    });
+
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     setSaveError(undefined);
@@ -196,7 +206,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
                   iPhone では、ホーム画面に追加したアプリからだけ通知が届きます
                 </p>
                 <p className="text-sm text-secondary">
-                  Safari の共有ボタン →「ホーム画面に追加」を押して、追加したアイコンから開き直してください。
+                  Safari の{IOS_ADD_TO_HOME_STEPS}を押して、追加したアイコンから開き直してください。
                 </p>
               </>
             )}
@@ -218,6 +228,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
               <>
                 <p className="text-base font-semibold text-ink">この端末に通知が届きます</p>
                 <Button variant="plain" onClick={test} disabled={pending} className="w-full">テスト通知を送る</Button>
+                <Button variant="plain" onClick={stop} disabled={pending} className="w-full">この端末の通知をやめる</Button>
               </>
             )}
             <Err message={error} />
@@ -234,6 +245,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
               id="daily-time"
               type="time"
               required
+              max="23:55"
               value={form.daily_time}
               onChange={(e) => setForm({ ...form, daily_time: e.target.value })}
               className={fieldClass}
@@ -273,6 +285,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
               onChange={(e) => setForm({ ...form, idle_message: e.target.value })}
               className={fieldClass}
             />
+            <p className="text-[13px] text-secondary">この通知は、毎日の通知と同じ時刻に届きます</p>
           </div>
           <Err message={saveError} />
           <Button type="submit" disabled={pending} className="w-full">保存</Button>

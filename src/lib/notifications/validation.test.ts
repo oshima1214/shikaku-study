@@ -14,12 +14,14 @@ describe('validateNotificationSettings', () => {
   it('はじめの設定は ok', () => {
     expect(validateNotificationSettings(base)).toEqual({ ok: true, value: base });
   });
-  it('時刻は HH:MM の 00:00〜23:59', () => {
-    expect(validateNotificationSettings({ ...base, daily_time: '09:00' }).ok).toBe(true);
-    for (const t of ['24:00', '9:00', 'aa']) {
+  it('時刻は HH:MM の 00:00〜23:55（5 分おきに送るので 23:56 以降は届かない）', () => {
+    for (const t of ['00:00', '09:00', '23:55']) {
+      expect(validateNotificationSettings({ ...base, daily_time: t }).ok).toBe(true);
+    }
+    for (const t of ['23:56', '23:59', '24:00', '9:00', 'aa']) {
       expect(validateNotificationSettings({ ...base, daily_time: t })).toEqual({
         ok: false,
-        error: '時刻は 00:00〜23:59 で入れてください',
+        error: '時刻は 00:00〜23:55 で入れてください',
       });
     }
   });

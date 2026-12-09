@@ -41,6 +41,9 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// pushsubscriptionchange（購読が入れ替わったとき）は扱わない。サービスワーカーからはログインなしで
+// サーバーに保存できないため。設定画面を開いたとき、この端末の購読がサーバーになければ静かに保存し直す。
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = safeUrl(event.notification.data && event.notification.data.url);

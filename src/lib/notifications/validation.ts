@@ -20,7 +20,9 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettingsValue = {
   idle_message: '2日記録がないよ。5分だけでもやってみよう',
 };
 
+// 送る処理は 5 分おき・日付は 0 時に変わるので、23:56〜23:59 にすると届かない。23:55 までにする
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const LAST_TIME = '23:55';
 
 function message(v: unknown): string | null {
   if (typeof v !== 'string') return null;
@@ -33,8 +35,8 @@ export function validateNotificationSettings(input: unknown): NotificationSettin
   if (typeof input !== 'object' || input === null) return { ok: false, error: '設定を確かめてください' };
   const i = input as Record<string, unknown>;
   const time = i.daily_time;
-  if (typeof time !== 'string' || !TIME.test(time)) {
-    return { ok: false, error: '時刻は 00:00〜23:59 で入れてください' };
+  if (typeof time !== 'string' || !TIME.test(time) || time > LAST_TIME) {
+    return { ok: false, error: '時刻は 00:00〜23:55 で入れてください' };
   }
   const days = i.idle_days;
   if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 14) {

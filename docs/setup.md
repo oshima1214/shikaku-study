@@ -62,8 +62,9 @@ npx supabase db push
 5. 同じように、`supabase/migrations/0003_chat.sql` を貼り付けて実行します。
 6. 同じように、`supabase/migrations/0004_weekly_goal.sql` を貼り付けて実行します。
 7. 同じように、`supabase/migrations/0005_ai.sql` を貼り付けて実行します（AI 相談で使う表です）。
+8. 同じように、`supabase/migrations/0006_notifications.sql` を貼り付けて実行します（通知で使う表です）。
 
-ファイル名の番号の小さい順（0001 → 0002 → 0003 → 0004 → 0005）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0006 の順）に実行してください。順番を間違えるとエラーになります。
 
 #### チャットの設定を確かめる
 
@@ -347,6 +348,8 @@ Vercel の Settings の「Environment Variables」（手順 3 と同じ画面）
 入れたら、Vercel で再デプロイします。
 
 ### 8-3. データベースを準備する
+
+1-1 の方法 A を使った人は済んでいます。まだなら 0006 を流してください。
 
 1. Supabase の「SQL Editor」を開きます。
 2. このリポジトリの `supabase/migrations/0006_notifications.sql` の中身を貼って、実行します。

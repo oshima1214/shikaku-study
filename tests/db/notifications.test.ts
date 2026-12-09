@@ -73,7 +73,15 @@ describe('設定と購読の権限', () => {
       expect(u.rowCount).toBe(0);
       const d = await asUser(who, (c) => c.query('delete from push_subscriptions where user_id=$1', [s]));
       expect(d.rowCount).toBe(0);
-      await expect(asUser(who, (c) => c.query('insert into notification_settings (user_id) values ($1)', [s]))).rejects.toThrow();
+      // s はもう行があるので、主キーの重複ではなく RLS で断られることを、行がない生徒で確かめる
+      const fresh = await makeStudent(false);
+      await expect(
+        asUser(who, (c) => c.query('insert into notification_settings (user_id) values ($1)', [fresh])),
+      ).rejects.toThrow(/row-level security/);
+      await expect(
+        asUser(who, (c) => c.query('insert into notification_settings (user_id) values ($1) on conflict (user_id) do nothing', [fresh])),
+      ).rejects.toThrow(/row-level security/);
+      expect((await sql('select 1 from notification_settings where user_id=$1', [fresh])).rowCount).toBe(0);
       await expect(
         asUser(who, (c) => c.query(`insert into push_subscriptions (user_id, endpoint, p256dh, auth) values ($1,'https://x.example/1','a','b')`, [s])),
       ).rejects.toThrow();
@@ -92,6 +100,17 @@ describe('設定と購読の権限', () => {
     expect((await sql('select last_sent_on::text d from notification_settings where user_id=$1', [s])).rows[0].d).toBe('2026-12-10');
   });
 
+  it('本人は user_id を書き換えられない', async () => {
+    const s = await makeStudent();
+    const other = await makeStudent();
+    await setSettings(s, `daily_message = 'もとの文面'`);
+    await expect(
+      asUser(s, (c) => c.query('update notification_settings set user_id = $1 where user_id = $2', [other, s])),
+    ).rejects.toThrow(/permission denied/);
+    expect((await sql('select user_id from notification_settings where user_id=$1', [s])).rowCount).toBe(1);
+    expect((await sql('select 1 from notification_settings where user_id=$1', [other])).rowCount).toBe(0);
+  });
+
   it('文面 61 文字・日数 0 と 15 は断られる', async () => {
     const s = await makeStudent();
     await expect(setSettings(s, `daily_message = '${'あ'.repeat(61)}'`)).rejects.toThrow();
@@ -100,6 +119,67 @@ describe('設定と購読の権限', () => {
     await expect(setSettings(s, `idle_days = 0`)).rejects.toThrow();
     await expect(setSettings(s, `idle_days = 15`)).rejects.toThrow();
     await setSettings(s, `daily_message = '${'あ'.repeat(60)}', idle_days = 14`);
+  });
+});
+
+// saveNotificationSettings が PostgREST 経由で流す SQL と同じものを、生徒として流す
+describe('設定の保存（アプリが流す SQL）', () => {
+  const cols = 'user_id, daily_enabled, daily_time, daily_message, idle_enabled, idle_days, idle_message';
+  const values = (who: string, msg: string, days: number) => [who, false, '07:15', msg, true, days, 'まだだよ'];
+  const insertDoNothing = (who: string, msg: string, days: number) =>
+    asUser(who, (c) =>
+      c.query(
+        `insert into notification_settings (${cols}) values ($1,$2,$3,$4,$5,$6,$7) on conflict (user_id) do nothing`,
+        values(who, msg, days),
+      ),
+    );
+  const update = (who: string, msg: string, days: number) =>
+    asUser(who, (c) =>
+      c.query(
+        `update notification_settings set daily_enabled=$2, daily_time=$3, daily_message=$4, idle_enabled=$5, idle_days=$6, idle_message=$7
+         where user_id = $1`,
+        values(who, msg, days),
+      ),
+    );
+  const read = async (who: string) =>
+    (await sql('select daily_enabled, daily_time::text t, daily_message, idle_enabled, idle_days, idle_message from notification_settings where user_id=$1', [who])).rows;
+
+  it('はじめての保存: insert … on conflict do nothing → update で保存される', async () => {
+    const s = await makeStudent();
+    const ins = await insertDoNothing(s, '朝の文面', 3);
+    expect(ins.rowCount).toBe(1);
+    const up = await update(s, '朝の文面', 3);
+    expect(up.rowCount).toBe(1);
+    expect(await read(s)).toEqual([
+      { daily_enabled: false, t: '07:15:00', daily_message: '朝の文面', idle_enabled: true, idle_days: 3, idle_message: 'まだだよ' },
+    ]);
+  });
+
+  it('2 回目の保存: insert は何もせず、update で書き換わる', async () => {
+    const s = await makeStudent();
+    await insertDoNothing(s, '1回目', 3);
+    await update(s, '1回目', 3);
+    const ins = await insertDoNothing(s, '2回目', 5);
+    expect(ins.rowCount).toBe(0);
+    const up = await update(s, '2回目', 5);
+    expect(up.rowCount).toBe(1);
+    expect(await read(s)).toMatchObject([{ daily_message: '2回目', idle_days: 5 }]);
+  });
+
+  it('前の upsert（on conflict do update set user_id = excluded.user_id …）は user_id の UPDATE 権限がないので断られる', async () => {
+    const s = await makeStudent();
+    await expect(
+      asUser(s, (c) =>
+        c.query(
+          `insert into notification_settings (${cols}) values ($1,$2,$3,$4,$5,$6,$7)
+           on conflict (user_id) do update set user_id = excluded.user_id, daily_enabled = excluded.daily_enabled,
+             daily_time = excluded.daily_time, daily_message = excluded.daily_message, idle_enabled = excluded.idle_enabled,
+             idle_days = excluded.idle_days, idle_message = excluded.idle_message`,
+          values(s, '文面', 3),
+        ),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    expect(await read(s)).toHaveLength(0);
   });
 });
 

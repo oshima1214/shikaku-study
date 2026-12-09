@@ -22,7 +22,9 @@ select cron.schedule(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'notify_secret')
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    -- 生徒が多いと送り終わるまで時間がかかるので、待つ時間を 60 秒にする（決めないと数秒で切れる）
+    timeout_milliseconds := 60000
   )
   $$
 );

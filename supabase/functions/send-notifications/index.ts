@@ -1,6 +1,7 @@
 // 数分おきに pg_cron から呼ばれ、時刻になった生徒へ Web Push を送る（Deno）
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import webpush from 'npm:web-push@3';
+// アプリ側（package.json）と同じ web-push 4。4 は default export がないので名前空間で読む
+import * as webpush from 'npm:web-push@4';
 import { buildPayload } from '../_shared/payload.ts';
 
 type Due = { user_id: string; kind: 'daily' | 'idle'; body: string };
@@ -23,6 +24,8 @@ async function safeEqual(a: string, b: string): Promise<boolean> {
   return diff === 0;
 }
 
+const errorName = (e: unknown) => (e instanceof Error ? e.name : typeof e);
+
 Deno.serve(async (req) => {
   const secret = Deno.env.get('CRON_SECRET');
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -37,7 +40,8 @@ Deno.serve(async (req) => {
 
   try {
     webpush.setVapidDetails(subject, pub, priv);
-  } catch {
+  } catch (e) {
+    console.error('invalid vapid keys', { error: errorName(e) });
     return json({ error: 'invalid vapid keys' }, 500);
   }
 
@@ -80,7 +84,9 @@ Deno.serve(async (req) => {
           );
           delivered = true;
         } catch (e) {
-          const status = (e as { statusCode?: number }).statusCode;
+          const status = (e as { statusCode?: number } | null)?.statusCode;
+          // 宛先・鍵・本文は出さない
+          console.error('send failed', { user_id: item.user_id, statusCode: status ?? null, error: errorName(e) });
           if (status === 404 || status === 410) {
             await supabase.rpc('delete_subscription', { p_id: s.id });
             removed++;
@@ -89,7 +95,8 @@ Deno.serve(async (req) => {
       }
       if (delivered) sent++;
       else skipped++;
-    } catch {
+    } catch (e) {
+      console.error('user failed', { user_id: item.user_id, error: errorName(e) });
       skipped++; // 1 人の失敗で全体を止めない
     }
   }

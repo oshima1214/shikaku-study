@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ProgressView } from '@/components/ProgressView';
+import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { LargeTitle } from '@/components/ui/LargeTitle';
 import { todayJST } from '@/lib/date';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
@@ -25,6 +26,7 @@ export default async function ProgressPage() {
   return (
     <main className="flex flex-col gap-2">
       <LargeTitle title="進捗" />
+      <InstallBanner />
       <ProgressView model={model} readOnly={false} goalMinutes={profile.weekly_goal_minutes} />
     </main>
   );

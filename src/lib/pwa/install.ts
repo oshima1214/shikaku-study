@@ -12,3 +12,6 @@ export function installState(input: {
   if (!input.hasPush) return 'unsupported';
   return input.permission ?? 'default';
 }
+
+/** iPhone でホーム画面に追加する手順（設定の通知欄と進捗のお知らせで同じ言い方にする） */
+export const IOS_ADD_TO_HOME_STEPS = '共有ボタン →「ホーム画面に追加」';

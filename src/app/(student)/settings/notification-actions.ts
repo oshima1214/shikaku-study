@@ -22,9 +22,13 @@ export async function saveNotificationSettings(input: unknown): Promise<Notifica
   const v = validateNotificationSettings(input);
   if (!v.ok) return v;
   try {
-    const { error } = await supabase
+    // upsert（ON CONFLICT DO UPDATE）は user_id も SET に入り、user_id の UPDATE 権限がないため断られる。
+    // そこで「行がなければ作る（DO NOTHING）」と「本人の行を書き換える」の 2 回に分ける
+    const { error: insertError } = await supabase
       .from('notification_settings')
-      .upsert({ user_id: user.id, ...v.value }, { onConflict: 'user_id' });
+      .upsert({ user_id: user.id, ...v.value }, { onConflict: 'user_id', ignoreDuplicates: true });
+    if (insertError) return { ok: false, error: '設定を保存できませんでした' };
+    const { error } = await supabase.from('notification_settings').update(v.value).eq('user_id', user.id);
     if (error) return { ok: false, error: '設定を保存できませんでした' };
   } catch {
     return { ok: false, error: '設定を保存できませんでした' };
