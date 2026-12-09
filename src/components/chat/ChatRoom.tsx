@@ -61,6 +61,7 @@ export function ChatRoom({
   // Realtime。同じ topic は使い回されて、閉じかけのチャンネルを掴むので、毎回別の名前にする
   useEffect(() => {
     const supabase = getBrowserSupabase();
+    let subscribedOnce = false;
     const channel = supabase
       .channel(`chat:${classId}:${crypto.randomUUID()}`)
       .on(
@@ -88,10 +89,12 @@ export function ChatRoom({
       })
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') return;
-        // 切れていた間に期限が来た URL を取り直す
-        requested.current.clear();
-        setUrls({});
-        setUrlRefresh((n) => n + 1);
+        // 切れていた間に期限が来た URL を取り直す（最初の購読では要らない）
+        if (subscribedOnce) {
+          requested.current.clear();
+          setUrlRefresh((n) => n + 1);
+        }
+        subscribedOnce = true;
         // 描画から購読までの間や、切れていた間に届かなかった分を取り直す
         void loadRecentMessages(supabase, classId).then((fetched) => {
           if (fetched.length === 0) return;
@@ -114,7 +117,6 @@ export function ChatRoom({
   useEffect(() => {
     const timer = setInterval(() => {
       requested.current.clear();
-      setUrls({});
       setUrlRefresh((n) => n + 1);
     }, 9 * 60 * 1000);
     return () => clearInterval(timer);
