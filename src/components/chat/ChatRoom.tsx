@@ -27,6 +27,7 @@ export function ChatRoom({
   const [rows, setRows] = useState<ChatMessageRow[]>(initialRows);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const requested = useRef(new Set<string>());
+  const [urlRefresh, setUrlRefresh] = useState(0);
   const scroller = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
 
@@ -87,6 +88,10 @@ export function ChatRoom({
       })
       .subscribe((status) => {
         if (status !== 'SUBSCRIBED') return;
+        // 切れていた間に期限が来た URL を取り直す
+        requested.current.clear();
+        setUrls({});
+        setUrlRefresh((n) => n + 1);
         // 描画から購読までの間や、切れていた間に届かなかった分を取り直す
         void loadRecentMessages(supabase, classId).then((fetched) => {
           if (fetched.length === 0) return;
@@ -105,6 +110,16 @@ export function ChatRoom({
     };
   }, [classId, meId, requestMarkRead]);
 
+  // 署名付き URL は 10 分で切れるので、9 分ごとに取り直す
+  useEffect(() => {
+    const timer = setInterval(() => {
+      requested.current.clear();
+      setUrls({});
+      setUrlRefresh((n) => n + 1);
+    }, 9 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   // 添付の URL をまとめて取る
   useEffect(() => {
     const paths = rows
@@ -115,7 +130,7 @@ export function ChatRoom({
     paths.forEach((p) => requested.current.add(p));
     void getBrowserSupabase()
       .storage.from('chat-files')
-      .createSignedUrls(paths, 3600)
+      .createSignedUrls(paths, 600)
       .then(({ data }) => {
         const found: Record<string, string> = {};
         const failed: string[] = [];
@@ -126,7 +141,7 @@ export function ChatRoom({
         failed.forEach((p) => requested.current.delete(p));
         if (Object.keys(found).length > 0) setUrls((prev) => ({ ...prev, ...found }));
       });
-  }, [rows]);
+  }, [rows, urlRefresh]);
 
   const onScroll = useCallback(() => {
     const el = scroller.current;

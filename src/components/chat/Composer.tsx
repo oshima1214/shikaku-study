@@ -29,12 +29,18 @@ export function Composer({
     try {
       let attachment: { path: string; name: string; size: number; type: string } | undefined;
       if (original) {
-        const checked = checkFile(original);
+        // 拒否する拡張子は元のファイルで確かめ、大きさは縮めたあとで確かめる
+        const named = checkFile({ name: original.name, size: 0, type: original.type });
+        if (!named.ok) {
+          setError(named.error);
+          return;
+        }
+        const file = shouldShrink(original.type) ? await shrinkImage(original) : original;
+        const checked = checkFile(file);
         if (!checked.ok) {
           setError(checked.error);
           return;
         }
-        const file = shouldShrink(original.type) ? await shrinkImage(original) : original;
         const path = buildAttachmentPath(classId, file.name, crypto.randomUUID());
         const { error: upError } = await supabase.storage
           .from('chat-files')

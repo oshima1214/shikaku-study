@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toChatItems, type ChatMessageRow } from './view';
+import { toChatItems, withDownloadName, type ChatMessageRow } from './view';
 
 const row = (o: Partial<ChatMessageRow>): ChatMessageRow => ({
   id: 'm', class_id: 'c', sender_id: 'u2', sender_name: '太郎', sender_is_teacher: false,
@@ -40,5 +40,22 @@ describe('toChatItems', () => {
     expect(file.attachment?.kind).toBe('file');
     expect(del.attachment?.kind).toBe('deleted');
     expect(none.attachment).toBeNull();
+  });
+});
+
+describe('withDownloadName', () => {
+  it('すでにクエリがあるときは & でつなぐ', () => {
+    expect(withDownloadName('https://x.supabase.co/s?token=abc', 'a.pdf')).toBe(
+      'https://x.supabase.co/s?token=abc&download=a.pdf',
+    );
+  });
+  it('クエリがないときは ? でつなぐ', () => {
+    expect(withDownloadName('https://x.supabase.co/s', 'a.pdf')).toBe('https://x.supabase.co/s?download=a.pdf');
+  });
+  it('日本語や空白・記号をエンコードする', () => {
+    expect(withDownloadName('https://x/s?token=t', '過去問 解説.pdf')).toBe(
+      `https://x/s?token=t&download=${encodeURIComponent('過去問 解説.pdf')}`,
+    );
+    expect(withDownloadName('https://x/s?token=t', 'a&b=c.pdf')).toContain('download=a%26b%3Dc.pdf');
   });
 });

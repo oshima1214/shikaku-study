@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { deleteMessage } from '@/app/chat/actions';
-import type { ChatItem } from '@/lib/chat/view';
+import { withDownloadName, type ChatItem } from '@/lib/chat/view';
 
 export function MessageItem({
   item,
@@ -59,7 +59,7 @@ export function MessageItem({
         {a?.kind === 'file' &&
           (url ? (
             <a
-              href={url}
+              href={withDownloadName(url, a.name)}
               download={a.name}
               className="break-words text-sm underline [overflow-wrap:anywhere]"
             >

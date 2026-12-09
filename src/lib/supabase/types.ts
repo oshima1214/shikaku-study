@@ -260,6 +260,7 @@ export type Database = {
         Returns: { path: string; size: number; created_at: string }[];
       };
       mark_attachments_deleted: { Args: { p_paths: string[] }; Returns: undefined };
+      release_storage_ownership: { Args: { p_user: string }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

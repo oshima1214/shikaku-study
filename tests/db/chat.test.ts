@@ -247,4 +247,21 @@ describe('chat', () => {
     const r = await sql(`select attachment_deleted_at from chat_messages where attachment_path=$1`, [path]);
     expect(r.rows[0].attachment_deleted_at).not.toBeNull();
   });
+
+  it('release_storage_ownership は authenticated から呼べず、service_role からは chat-files のそのユーザーの分だけ owner を外す', async () => {
+    const { s, t, cls } = await setup();
+    const mine = `${cls.id}/${randomUUID()}.png`;
+    const others = `${cls.id}/${randomUUID()}.png`;
+    const otherBucket = `${randomUUID()}.png`;
+    await sql(`insert into storage.objects (bucket_id, name, owner) values ('chat-files', $1, $2), ('chat-files', $3, $4)`, [mine, s, others, t]);
+    await sql(`insert into storage.buckets (id, name) values ('other-bucket', 'other-bucket') on conflict do nothing`);
+    await sql(`insert into storage.objects (bucket_id, name, owner) values ('other-bucket', $1, $2)`, [otherBucket, s]);
+    await expect(asUser(s, (c) => c.query('select release_storage_ownership($1)', [s]))).rejects.toThrow();
+    await asService((c) => c.query('select release_storage_ownership($1)', [s]));
+    const owner = async (name: string) =>
+      (await sql(`select owner from storage.objects where name=$1`, [name])).rows[0].owner;
+    expect(await owner(mine)).toBeNull();
+    expect(await owner(others)).toBe(t);
+    expect(await owner(otherBucket)).toBe(s);
+  });
 });

@@ -105,7 +105,7 @@ as $$
   select o.name, coalesce((o.metadata ->> 'size')::bigint, 0), o.created_at
   from storage.objects o
   where o.bucket_id = 'chat-files'
-  order by o.created_at
+  order by o.created_at, o.name
 $$;
 
 create function public.mark_attachments_deleted(p_paths text[]) returns void
@@ -115,6 +115,22 @@ as $$
   where attachment_path = any (p_paths)
 $$;
 
+-- service_role 専用（退会前に、そのユーザーが送ったファイルの持ち主を外す）
+-- storage.objects.owner は auth.users を参照していて、持ち主がいるとユーザーを消せない
+create function public.release_storage_ownership(p_user uuid) returns void
+language plpgsql security definer set search_path = public
+as $$
+begin
+  update storage.objects set owner = null where bucket_id = 'chat-files' and owner = p_user;
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'storage' and table_name = 'objects' and column_name = 'owner_id'
+  ) then
+    execute 'update storage.objects set owner_id = null where bucket_id = $1 and owner_id = $2::text'
+      using 'chat-files', p_user;
+  end if;
+end $$;
+
 do $$
 declare f text;
 begin
@@ -122,7 +138,7 @@ begin
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
-  foreach f in array array['chat_storage_files()', 'mark_attachments_deleted(text[])'] loop
+  foreach f in array array['chat_storage_files()', 'mark_attachments_deleted(text[])', 'release_storage_ownership(uuid)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
     execute format('grant execute on function public.%s to service_role', f);
   end loop;

@@ -96,6 +96,9 @@ export async function leaveClass(): Promise<SettingsState> {
 export async function deleteAccount(): Promise<SettingsState> {
   const { supabase, user } = await requireUser();
   const admin = createAdminSupabase();
+  // 送ったファイルの持ち主が残っていると、ユーザーを消せない
+  const { error: releaseError } = await admin.rpc('release_storage_ownership', { p_user: user.id });
+  if (releaseError) return { error: 'アカウントを消せませんでした' };
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) return { error: 'アカウントを消せませんでした' };
   await supabase.auth.signOut().catch(() => undefined);

@@ -73,3 +73,8 @@ export function toChatItems(rows: ChatMessageRow[], meId: string, today: string)
             },
     }));
 }
+
+/** 署名付き URL に download を付け、保存するときの名前を元のファイル名にする（別オリジンでは download 属性が効かない）。 */
+export function withDownloadName(url: string, name: string): string {
+  return `${url}${url.includes('?') ? '&' : '?'}download=${encodeURIComponent(name)}`;
+}
