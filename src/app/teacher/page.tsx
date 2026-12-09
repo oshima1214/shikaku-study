@@ -1,6 +1,7 @@
-import Link from 'next/link';
+import { LargeTitle } from '@/components/ui/LargeTitle';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
-import { CreateClassForm, JoinAsTeacherForm } from './forms';
+import { TeacherActions } from './forms';
 
 export default async function TeacherHomePage() {
   const supabase = await createServerSupabase();
@@ -22,34 +23,34 @@ export default async function TeacherHomePage() {
   const open = all.filter((c) => c.closed_at === null);
   const closed = all.filter((c) => c.closed_at !== null);
 
-  const item = (c: { id: string; name: string }, ended: boolean) => (
-    <li key={c.id}>
-      <Link
-        href={`/teacher/classes/${c.id}`}
-        className="block rounded border border-gray-200 px-4 py-3 font-semibold"
-      >
-        <span className="break-words">{c.name}</span>
-        {ended && <span className="ml-2 text-xs font-normal text-gray-500">（終了）</span>}
-      </Link>
-    </li>
+  // 生徒の人数（RPC は自分のクラスの分だけ返す）
+  const counts = new Map<string, number>();
+  await Promise.all(
+    all.map(async (c) => {
+      const { data } = await supabase.rpc('get_class_students', { p_class: c.id });
+      counts.set(c.id, (data ?? []).length);
+    }),
+  );
+
+  const row = (c: { id: string; name: string }) => (
+    <ListRow key={c.id} href={`/teacher/classes/${c.id}`} chevron>
+      <span className="flex items-center justify-between gap-3">
+        <span className="truncate font-semibold">{c.name}</span>
+        <span className="shrink-0 text-[13px] text-secondary">{counts.get(c.id) ?? 0}人</span>
+      </span>
+    </ListRow>
   );
 
   return (
-    <main className="flex flex-col gap-4 px-4">
-      <h1 className="text-xl font-bold">クラス</h1>
+    <main className="flex flex-col gap-5">
+      <LargeTitle title="クラス" />
       {open.length === 0 ? (
-        <p className="text-gray-600">クラスはまだありません。作るか、先生用コードで入ってください</p>
+        <p className="px-5 text-secondary">クラスはまだありません。作るか、先生用コードで入ってください</p>
       ) : (
-        <ul className="flex flex-col gap-2">{open.map((c) => item(c, false))}</ul>
+        <ListGroup>{open.map(row)}</ListGroup>
       )}
-      <CreateClassForm />
-      <JoinAsTeacherForm />
-      {closed.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-gray-600">終了</h2>
-          <ul className="flex flex-col gap-2">{closed.map((c) => item(c, true))}</ul>
-        </section>
-      )}
+      <TeacherActions />
+      {closed.length > 0 && <ListGroup title="終了したクラス">{closed.map(row)}</ListGroup>}
     </main>
   );
 }

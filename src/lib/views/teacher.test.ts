@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Certification, PlanItem, StudyLog } from './student';
-import { buildStudentRows, type ClassStudent } from './teacher';
+import { avatarColor, buildStudentRows, initialOf, type ClassStudent } from './teacher';
 
 const today = '2026-12-09'; // 水曜
 
@@ -97,5 +97,31 @@ describe('buildStudentRows', () => {
     ];
     const [r] = buildStudentRows([stu('a')], certs, [], items, today);
     expect(r.overdueCount).toBe(1);
+  });
+});
+
+describe('avatarColor / initialOf', () => {
+  const palette = ['#0066CC', '#1E7E34', '#C4170C', '#7A4D00', '#5B3FB8', '#0E6E73'];
+  const lum = (hex: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+
+  it('is deterministic and from the palette', () => {
+    expect(avatarColor('山田')).toBe(avatarColor('山田'));
+    for (const n of ['', 'a', '山田太郎', 'Zed', '😀']) expect(palette).toContain(avatarColor(n));
+  });
+  it('uses several colors across names', () => {
+    const set = new Set(['あ', 'い', 'う', 'え', 'お', 'か', 'き', 'く', 'Ann', 'Bob'].map(avatarColor));
+    expect(set.size).toBeGreaterThan(2);
+  });
+  it('white text has contrast >= 4.5 on every color', () => {
+    for (const c of palette) expect(1.05 / (lum(c) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('initialOf takes the first character, ？ for empty', () => {
+    expect(initialOf('山田')).toBe('山');
+    expect(initialOf('  ')).toBe('？');
+    expect(initialOf('')).toBe('？');
+    expect(initialOf('😀x')).toBe('😀');
   });
 });

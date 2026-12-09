@@ -1,39 +1,117 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { ListGroup, ListRow } from '@/components/ui/ListGroup';
+import { Sheet } from '@/components/ui/Sheet';
+import { TextField } from '@/components/ui/TextField';
 import { createClass, joinClassAsTeacher, type TeacherState } from './actions';
 
-const input = 'min-w-0 rounded border border-gray-300 px-3 py-2';
-const primary = 'rounded bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50';
-
-function Err({ state }: { state: TeacherState }) {
-  return state.error ? <p role="alert" className="text-sm text-red-600">{state.error}</p> : null;
+/** サーバーアクションを呼ぶ。通信の失敗でも画面が固まらないようにする（リダイレクトはそのまま通す） */
+async function call(fn: () => Promise<TeacherState>, fallback: string): Promise<TeacherState> {
+  try {
+    return await fn();
+  } catch (e) {
+    const digest = (e as { digest?: unknown } | null)?.digest;
+    if (typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')) throw e;
+    return { error: fallback };
+  }
 }
 
-export function CreateClassForm() {
-  const [state, action, pending] = useActionState<TeacherState, FormData>(createClass, {});
+function OneFieldSheet({
+  title,
+  label,
+  field,
+  submitLabel,
+  action,
+  fallback,
+  maxLength,
+  onClose,
+}: {
+  title: string;
+  label: string;
+  field: string;
+  submitLabel: string;
+  action: (prev: TeacherState, fd: FormData) => Promise<TeacherState>;
+  fallback: string;
+  maxLength?: number;
+  onClose: () => void;
+}) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const formId = `sheet-${field}`;
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const fd = new FormData();
+      fd.set(field, value);
+      const r = await call(() => action({}, fd), fallback);
+      if (r.error) setError(r.error);
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-2 rounded border border-gray-200 p-3">
-      <label htmlFor="class-name" className="text-sm text-gray-600">クラスを作る</label>
-      <div className="flex gap-2">
-        <input id="class-name" name="name" placeholder="クラス名" maxLength={50} className={`${input} flex-1`} />
-        <button type="submit" disabled={pending} className={primary}>作る</button>
+    <Sheet
+      open
+      onClose={onClose}
+      title={title}
+      leading={<Button variant="plain" onClick={onClose} className="-ml-3">キャンセル</Button>}
+      trailing={
+        <Button variant="plain" type="submit" form={formId} disabled={pending} className="-mr-3">
+          {submitLabel}
+        </Button>
+      }
+    >
+      <form id={formId} onSubmit={submit} className="flex flex-col gap-4 rounded-list bg-card p-4">
+        <TextField label={label} value={value} onChange={(e) => setValue(e.target.value)} maxLength={maxLength} autoComplete="off" />
+      </form>
+      {error && <p role="alert" className="break-words px-1 pt-3 text-sm font-semibold text-alert-text">{error}</p>}
+      <div className="pt-4">
+        <Button type="submit" form={formId} disabled={pending} className="w-full">{submitLabel}</Button>
       </div>
-      <Err state={state} />
-    </form>
+    </Sheet>
   );
 }
 
-export function JoinAsTeacherForm() {
-  const [state, action, pending] = useActionState<TeacherState, FormData>(joinClassAsTeacher, {});
+export function TeacherActions() {
+  const [open, setOpen] = useState<'create' | 'join' | null>(null);
+  const close = () => setOpen(null);
   return (
-    <form action={action} className="flex flex-col gap-2 rounded border border-gray-200 p-3">
-      <label htmlFor="teacher-code" className="text-sm text-gray-600">先生用コードで別のクラスに入る</label>
-      <div className="flex gap-2">
-        <input id="teacher-code" name="code" autoComplete="off" className={`${input} flex-1`} />
-        <button type="submit" disabled={pending} className={primary}>入る</button>
-      </div>
-      <Err state={state} />
-    </form>
+    <>
+      <ListGroup>
+        <ListRow onClick={() => setOpen('create')} className="font-semibold text-accent">＋ クラスを作る</ListRow>
+        <ListRow onClick={() => setOpen('join')} className="font-semibold text-accent">先生用コードで参加</ListRow>
+      </ListGroup>
+      {open === 'create' && (
+        <OneFieldSheet
+          title="クラスを作る"
+          label="クラス名"
+          field="name"
+          submitLabel="作る"
+          action={createClass}
+          fallback="作れませんでした。もう一度お試しください"
+          maxLength={50}
+          onClose={close}
+        />
+      )}
+      {open === 'join' && (
+        <OneFieldSheet
+          title="先生用コードで参加"
+          label="先生用コード"
+          field="code"
+          submitLabel="入る"
+          action={joinClassAsTeacher}
+          fallback="入れませんでした。もう一度お試しください"
+          onClose={close}
+        />
+      )}
+    </>
   );
 }

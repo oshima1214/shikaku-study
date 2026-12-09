@@ -51,3 +51,17 @@ export function buildStudentRows(
     })
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ja'));
 }
+
+/** 頭文字の丸の色。白い文字が 4.5:1 以上になる 6 色 */
+const AVATAR_COLORS = ['#0066CC', '#1E7E34', '#C4170C', '#7A4D00', '#5B3FB8', '#0E6E73'] as const;
+
+export function avatarColor(name: string): string {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + (ch.codePointAt(0) ?? 0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+export function initialOf(name: string): string {
+  const t = name.trim();
+  return t === '' ? '？' : Array.from(t)[0];
+}

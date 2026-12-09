@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Avatar } from '@/components/teacher/Avatar';
+import { Icon } from '@/components/ui/Icon';
 import { ProgressView } from '@/components/ProgressView';
 import { ScheduleView } from '@/components/ScheduleView';
 import { todayJST } from '@/lib/date';
@@ -48,19 +50,23 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const certs = certsRes.data ?? [];
 
   return (
-    <main className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 px-4">
-        <Link href="/teacher" className="text-sm text-blue-600 underline">← クラス一覧</Link>
-        <h1 className="break-words text-xl font-bold">{student.display_name}</h1>
-        <p className="break-all text-sm text-gray-500">{student.account_name}</p>
+    <main className="flex flex-col gap-5">
+      <Link href="/teacher" className="inline-flex min-h-11 items-center gap-1 px-5 text-base font-semibold">
+        <Icon name="chevronRight" size={16} strokeWidth={2.5} className="rotate-180" />
+        クラス
+      </Link>
+      <div className="flex items-center gap-4 px-5">
+        <Avatar name={student.display_name} size={64} />
+        <div className="min-w-0">
+          <h1 className="truncate text-[28px] leading-tight font-extrabold">{student.display_name}</h1>
+          <p className="truncate text-[13px] text-secondary">{student.account_name}</p>
+        </div>
       </div>
-      <h2 className="px-4 font-semibold">進捗</h2>
       <ProgressView
         model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], today)}
         readOnly
         goalMinutes={goalRes.data?.weekly_goal_minutes ?? 300}
       />
-      <h2 className="px-4 font-semibold">予定</h2>
       <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly today={today} />
     </main>
   );
