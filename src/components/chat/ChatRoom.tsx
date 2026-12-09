@@ -20,6 +20,7 @@ export function ChatRoom({
   teacherCount,
   studentCount,
   initialRows,
+  tabs,
 }: {
   classId: string;
   className: string;
@@ -28,6 +29,8 @@ export function ChatRoom({
   teacherCount: number;
   studentCount: number;
   initialRows: ChatMessageRow[];
+  /** 生徒だけに出す「クラス / AI に相談」の切り替え */
+  tabs?: React.ReactNode;
 }) {
   const [rows, setRows] = useState<ChatMessageRow[]>(initialRows);
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -196,6 +199,7 @@ export function ChatRoom({
     // 上のヘッダー 68px（py-3 + 44px のボタン）とタブバー 84px を引いた高さ。
     // 外側のレイアウトの下余白（pb-[120px]）は、負の余白で打ち消して二重スクロールを防ぐ
     <div className="-mb-[120px] flex h-[calc(100dvh-152px)] min-h-64 flex-col">
+      {tabs}
       <header className="flex items-center gap-2.5 border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150">
         <div
           aria-hidden="true"

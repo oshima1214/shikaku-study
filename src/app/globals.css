@@ -142,3 +142,23 @@ body {
     transition: none !important;
   }
 }
+
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: #8e8e93;
+  animation: typingDot 1.2s infinite ease-in-out;
+}
+@keyframes typingDot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
