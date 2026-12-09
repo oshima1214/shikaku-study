@@ -25,6 +25,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .find((s) => s.id === id);
   if (!student) notFound();
 
+  // 1 クエリあたり最大 1000 行（PostgREST の上限）。1 人分なので足りる想定。
   const [certsRes, logsRes, itemsRes] = await Promise.all([
     supabase
       .from('certifications')
@@ -35,14 +36,12 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .from('study_logs')
       .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
       .eq('student_id', id)
-      .order('studied_on', { ascending: false })
-      .range(0, 9999),
+      .order('studied_on', { ascending: false }),
     supabase
       .from('plan_items')
       .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
       .eq('student_id', id)
-      .order('due_on', { ascending: false })
-      .range(0, 9999),
+      .order('due_on', { ascending: false }),
   ]);
   const today = todayJST();
   const certs = certsRes.data ?? [];

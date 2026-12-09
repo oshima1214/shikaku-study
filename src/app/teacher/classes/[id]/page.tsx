@@ -45,34 +45,41 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
   const students = studentsRes.data ?? [];
   const studentIds = students.map((s) => s.id);
 
-  const [certsRes, logsRes, itemsRes] =
+  const today = todayJST();
+  // PostgREST は 1 回のクエリで最大 1000 行（range では超えられない）。
+  // 記録は生徒ごとに取り、予定は一覧に必要な「期限切れで未完了」だけを取る。
+  const [certsRes, itemsRes, logResults] =
     studentIds.length === 0
-      ? [{ data: [] }, { data: [] }, { data: [] }]
+      ? [{ data: [] }, { data: [] }, []]
       : await Promise.all([
           supabase
             .from('certifications')
             .select('id, student_id, name, exam_date, ended_at, created_at')
             .in('student_id', studentIds),
           supabase
-            .from('study_logs')
-            .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
-            .in('student_id', studentIds)
-            .order('studied_on', { ascending: false })
-            .range(0, 9999),
-          supabase
             .from('plan_items')
             .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
             .in('student_id', studentIds)
-            .order('due_on', { ascending: false })
-            .range(0, 9999),
+            .is('done_at', null)
+            .lt('due_on', today),
+          Promise.all(
+            studentIds.map((sid) =>
+              supabase
+                .from('study_logs')
+                .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
+                .eq('student_id', sid)
+                .order('studied_on', { ascending: false }),
+            ),
+          ),
         ]);
+  const logs = logResults.flatMap((r) => r.data ?? []);
 
   const rows = buildStudentRows(
     students,
     certsRes.data ?? [],
-    logsRes.data ?? [],
+    logs,
     itemsRes.data ?? [],
-    todayJST(),
+    today,
   );
 
   return (
