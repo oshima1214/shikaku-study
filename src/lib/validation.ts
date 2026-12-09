@@ -89,3 +89,12 @@ export function validatePlanItem(input: PlanItemInput): PlanItemResult {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due_on)) return { ok: false, error: '日付を入れてください' };
   return { ok: true, value: { certification_id, due_on, title } };
 }
+
+export type ClassNameResult = { ok: true; value: string } | { ok: false; error: string };
+
+export function validateClassName(input: string): ClassNameResult {
+  const name = input.trim();
+  if (name.length === 0) return { ok: false, error: 'クラス名を入れてください' };
+  if ([...name].length > 50) return { ok: false, error: 'クラス名は50文字までです' };
+  return { ok: true, value: name };
+}

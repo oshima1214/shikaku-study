@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCertification, validatePlanItem, validateStudyLog } from './validation';
+import { validateCertification, validateClassName, validatePlanItem, validateStudyLog } from './validation';
 
 describe('validateCertification', () => {
   it('正常: 前後の空白を除く', () => {
@@ -122,5 +122,20 @@ describe('validatePlanItem', () => {
   });
   it('資格なしはエラー', () => {
     expect(validatePlanItem({ ...base, certification_id: '' })).toEqual({ ok: false, error: '資格を選んでください' });
+  });
+});
+
+describe('validateClassName', () => {
+  it('前後の空白を除く', () => {
+    expect(validateClassName('  3年A組  ')).toEqual({ ok: true, value: '3年A組' });
+  });
+  it('空・空白だけならエラー', () => {
+    const msg = { ok: false, error: 'クラス名を入れてください' };
+    expect(validateClassName('')).toEqual(msg);
+    expect(validateClassName('   ')).toEqual(msg);
+  });
+  it('50文字まで', () => {
+    expect(validateClassName('あ'.repeat(50)).ok).toBe(true);
+    expect(validateClassName('あ'.repeat(51))).toEqual({ ok: false, error: 'クラス名は50文字までです' });
   });
 });
