@@ -1,0 +1,16 @@
+# Minimal Supabase CLI config (hand-written; `supabase init` equivalent).
+project_id = "shikaku-study"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+
+[db]
+port = 54322
+major_version = 16
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+enable_signup = true
