@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { computeMove } from '@/lib/views/student';
 import { validatePlanItem } from '@/lib/validation';
 
 export type PlanState = { error?: string; ok?: number };
@@ -98,24 +99,7 @@ export async function movePlanItem(_prev: PlanState, formData: FormData): Promis
     .eq('certification_id', certId);
   if (readError || !data) return { error: SAVE_ERROR };
 
-  const list = data
-    .slice()
-    .sort((a, b) =>
-      a.position !== b.position
-        ? a.position - b.position
-        : a.due_on === b.due_on ? 0 : a.due_on < b.due_on ? -1 : 1,
-    );
-  const idx = list.findIndex((i) => i.id === id);
-  const other = dir === 'up' ? idx - 1 : idx + 1;
-  if (idx < 0 || other < 0 || other >= list.length) return {};
-
-  const hasTie = list.some((i, n) => n > 0 && i.position === list[n - 1].position);
-  const pos = list.map((i, n) => (hasTie ? n : i.position));
-  [pos[idx], pos[other]] = [pos[other], pos[idx]];
-
-  const changed = list
-    .map((i, n) => ({ id: i.id, position: pos[n], old: i.position }))
-    .filter((x) => x.position !== x.old);
+  const changed = computeMove(data, id, dir);
   const results = await Promise.all(
     changed.map((x) => supabase.from('plan_items').update({ position: x.position }).eq('id', x.id)),
   );

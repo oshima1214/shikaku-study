@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildProgressView, buildScheduleView, type Certification, type PlanItem, type StudyLog } from './student';
+import { buildProgressView, buildScheduleView, computeMove, type Certification, type PlanItem, type StudyLog } from './student';
 
 const cert = (o: Partial<Certification> & { id: string }): Certification => ({
   student_id: 's',
@@ -136,5 +136,36 @@ describe('buildScheduleView', () => {
     );
     expect(v.certs.map((c) => c.id)).toEqual(['a']);
     expect(v.certs[0].items).toEqual([]);
+  });
+});
+
+describe('computeMove', () => {
+  const mk = (id: string, position: number, due_on = '2026-12-20') => ({ id, position, due_on });
+  const three = [mk('a', 0), mk('b', 1), mk('c', 2)];
+  it('真ん中を上へ', () => {
+    expect(computeMove(three, 'b', 'up')).toEqual([
+      { id: 'a', position: 1 },
+      { id: 'b', position: 0 },
+    ]);
+  });
+  it('真ん中を下へ', () => {
+    expect(computeMove(three, 'b', 'down')).toEqual([
+      { id: 'b', position: 2 },
+      { id: 'c', position: 1 },
+    ]);
+  });
+  it('先頭を上へ・末尾を下へ・不明な id は空', () => {
+    expect(computeMove(three, 'a', 'up')).toEqual([]);
+    expect(computeMove(three, 'c', 'down')).toEqual([]);
+    expect(computeMove(three, 'zzz', 'up')).toEqual([]);
+  });
+  it('position が同じなら表示順に 0..n-1 へ振り直してから入れ替える', () => {
+    const tied = [mk('a', 5, '2026-12-22'), mk('b', 5, '2026-12-21'), mk('c', 5, '2026-12-23')];
+    // 表示順 b, a, c → 0,1,2。a を上へ → a=0, b=1。c=2 は変化あり(5→2)
+    expect(computeMove(tied, 'a', 'up')).toEqual([
+      { id: 'b', position: 1 },
+      { id: 'a', position: 0 },
+      { id: 'c', position: 2 },
+    ]);
   });
 });

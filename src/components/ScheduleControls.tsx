@@ -96,6 +96,8 @@ export function PlanItemRow({
 
 function EditForm({ certId, item, onDone }: { certId: string; item: ItemData; onDone: () => void }) {
   const [state, action, pending] = useActionState<PlanState, FormData>(updatePlanItem, {});
+  const [title, setTitle] = useState(item.title);
+  const [dueOn, setDueOn] = useState(item.due_on);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -108,8 +110,8 @@ function EditForm({ certId, item, onDone }: { certId: string; item: ItemData; on
     <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="id" value={item.id} />
       <input type="hidden" name="certification_id" value={certId} />
-      <input name="title" defaultValue={item.title} maxLength={100} aria-label="やること" className={input} />
-      <input name="due_on" type="date" defaultValue={item.due_on} aria-label="日付" className={input} />
+      <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} aria-label="やること" className={input} />
+      <input name="due_on" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} aria-label="日付" className={input} />
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={pending} className={primary}>保存</button>
@@ -120,16 +122,21 @@ function EditForm({ certId, item, onDone }: { certId: string; item: ItemData; on
 }
 
 export function AddPlanItemForm({ certId }: { certId: string }) {
-  const [state, action, pending] = useActionState<PlanState, FormData>(addPlanItem, {});
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.ok) form.current?.reset();
-  }, [state]);
+  const [title, setTitle] = useState('');
+  const [dueOn, setDueOn] = useState('');
+  const [state, action, pending] = useActionState<PlanState, FormData>(async (prev, fd) => {
+    const r = await addPlanItem(prev, fd);
+    if (r.ok) {
+      setTitle('');
+      setDueOn('');
+    }
+    return r;
+  }, {});
   return (
-    <form ref={form} action={action} className="flex flex-col gap-2">
+    <form action={action} className="flex flex-col gap-2">
       <input type="hidden" name="certification_id" value={certId} />
-      <input name="title" maxLength={100} placeholder="やること" aria-label="やること" className={input} />
-      <input name="due_on" type="date" aria-label="日付" className={input} />
+      <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="やること" aria-label="やること" className={input} />
+      <input name="due_on" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} aria-label="日付" className={input} />
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
       <button type="submit" disabled={pending} className={primary}>＋ 追加</button>
     </form>
