@@ -42,17 +42,20 @@ export async function proxy(request: NextRequest) {
   };
 
   const { pathname } = request.nextUrl;
-  const { data: auth } = await supabase.auth.getUser();
+  // getClaims は JWT の署名を手元で確かめる（非対称鍵のプロジェクトでは Auth サーバーへの
+  // 問い合わせが要らない）。期限切れならここでトークンを更新し、cookie に書き戻す。
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub ?? null;
   const isLogin = startsWithPath(pathname, '/login');
 
   if (startsWithPath(pathname, '/auth')) return response; // OAuth コールバック
 
-  if (!auth.user) return isLogin ? response : redirectTo('/login');
+  if (!userId) return isLogin ? response : redirectTo('/login');
 
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
-    .eq('id', auth.user.id)
+    .eq('id', userId)
     .maybeSingle();
   const role = profile?.role ?? null;
 

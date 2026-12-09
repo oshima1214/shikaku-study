@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 import type { Database, Profile } from './types';
 
 export async function createServerSupabase(): Promise<SupabaseClient<Database>> {
@@ -23,12 +24,15 @@ export async function createServerSupabase(): Promise<SupabaseClient<Database>> 
   );
 }
 
-/** ログイン中ユーザーのプロフィール。未ログイン・未作成なら null。 */
-export async function getCurrentProfile(): Promise<Profile | null> {
+/**
+ * ログイン中ユーザーのプロフィール。未ログイン・未作成なら null。
+ * 1回の表示の中では結果を使い回す（layout と page で二重に問い合わせない）。
+ * 本人確認は RPC 側で行われる（PostgREST が JWT を検証し、auth.uid() で本人の行だけを返す）
+ * ので、ここで auth.getUser() を呼んで Auth サーバーへ問い合わせる必要はない。
+ */
+export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createServerSupabase();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
   const { data, error } = await supabase.rpc('get_my_profile');
   if (error || !data || data.length === 0) return null;
   return data[0];
-}
+});

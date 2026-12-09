@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ProgressView } from '@/components/ProgressView';
 import { ScheduleView } from '@/components/ScheduleView';
 import { todayJST } from '@/lib/date';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { buildProgressView, buildScheduleView } from '@/lib/views/student';
 import type { ClassStudent } from '@/lib/views/teacher';
 
@@ -12,11 +12,11 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const supabase = await createServerSupabase();
 
   // 自分のクラスの生徒かどうか確かめる（RPC は自分のクラスの分しか返さない）
-  const { data: auth } = await supabase.auth.getUser();
+  const me = await getCurrentProfile();
   const { data: links } = await supabase
     .from('class_teachers')
     .select('class_id')
-    .eq('teacher_id', auth.user?.id ?? '');
+    .eq('teacher_id', me?.id ?? '');
   const lists = await Promise.all(
     (links ?? []).map((l) => supabase.rpc('get_class_students', { p_class: l.class_id })),
   );

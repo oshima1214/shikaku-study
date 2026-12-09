@@ -1,14 +1,14 @@
 import Link from 'next/link';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { CreateClassForm, JoinAsTeacherForm } from './forms';
 
 export default async function TeacherHomePage() {
   const supabase = await createServerSupabase();
-  const { data: auth } = await supabase.auth.getUser();
+  const me = await getCurrentProfile();
   const { data: links } = await supabase
     .from('class_teachers')
     .select('class_id')
-    .eq('teacher_id', auth.user?.id ?? '');
+    .eq('teacher_id', me?.id ?? '');
   const ids = (links ?? []).map((l) => l.class_id);
   const { data: classes } =
     ids.length === 0
