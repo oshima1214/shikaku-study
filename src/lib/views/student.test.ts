@@ -22,7 +22,7 @@ const today = '2026-12-09'; // 水曜
 
 describe('buildProgressView', () => {
   it('資格 0 件なら empty', () => {
-    const v = buildProgressView([], [], today);
+    const v = buildProgressView([], [], [], today);
     expect(v.empty).toBe(true);
     expect(v.certs).toEqual([]);
     expect(v.streakDays).toBe(0);
@@ -31,6 +31,7 @@ describe('buildProgressView', () => {
     const v = buildProgressView(
       [cert({ id: 'a', ended_at: '2026-06-01T00:00:00Z' })],
       [log({ id: 'l', certification_id: 'a', studied_on: '2026-05-01', minutes: 90 })],
+      [],
       today,
     );
     expect(v.empty).toBe(true);
@@ -44,6 +45,7 @@ describe('buildProgressView', () => {
         cert({ id: 'late', exam_date: '2027-03-01' }),
         cert({ id: 'soon', exam_date: '2026-12-20' }),
       ],
+      [],
       [],
       today,
     );
@@ -59,6 +61,7 @@ describe('buildProgressView', () => {
         log({ id: '2', certification_id: 'b', studied_on: '2026-12-08' }),
         log({ id: '3', certification_id: 'a', studied_on: '2026-12-07' }),
       ],
+      [],
       today,
     );
     expect(v.streakDays).toBe(3);
@@ -74,13 +77,58 @@ describe('buildProgressView', () => {
         max_score: d === 4 || d === 5 ? 100 : null,
       }),
     );
-    const v = buildProgressView([cert({ id: 'a' }), cert({ id: 'b' })], logs, today);
+    const v = buildProgressView([cert({ id: 'a' }), cert({ id: 'b' })], logs, [], today);
     const a = v.certs.find((c) => c.id === 'a')!;
     expect(a.totalMinutes).toBe(60);
     expect(a.weekMinutes).toBe(30); // 12/7 月〜
     expect(a.scores).toEqual([25, 75]);
     expect(a.recent.map((l) => l.id)).toEqual(['l9', 'l8', 'l7', 'l6', 'l5']);
     expect(v.certs.find((c) => c.id === 'b')!.recent).toEqual([]);
+  });
+  it('weekMinutesAll は資格をまたいで今週分を足す（終了した資格は含めない）', () => {
+    const v = buildProgressView(
+      [cert({ id: 'a' }), cert({ id: 'b' }), cert({ id: 'z', ended_at: '2026-06-01T00:00:00Z' })],
+      [
+        log({ id: '1', certification_id: 'a', studied_on: '2026-12-08', minutes: 30 }),
+        log({ id: '2', certification_id: 'b', studied_on: '2026-12-09', minutes: 45 }),
+        log({ id: '3', certification_id: 'b', studied_on: '2026-12-01', minutes: 99 }),
+        log({ id: '4', certification_id: 'z', studied_on: '2026-12-09', minutes: 500 }),
+      ],
+      [],
+      today,
+    );
+    expect(v.weekMinutesAll).toBe(75);
+  });
+  it('planDone/planTotal は終了していない資格の予定だけ数える', () => {
+    const v = buildProgressView(
+      [cert({ id: 'a' }), cert({ id: 'z', ended_at: '2026-06-01T00:00:00Z' })],
+      [],
+      [
+        item({ id: 'i1', certification_id: 'a', done_at: '2026-12-01T00:00:00Z' }),
+        item({ id: 'i2', certification_id: 'a' }),
+        item({ id: 'i3', certification_id: 'z', done_at: '2026-12-01T00:00:00Z' }),
+      ],
+      today,
+    );
+    expect(v.planDone).toBe(1);
+    expect(v.planTotal).toBe(2);
+  });
+  it('資格 0 件でも集計は 0', () => {
+    const v = buildProgressView([], [], [], today);
+    expect([v.weekMinutesAll, v.planDone, v.planTotal, v.recent.length]).toEqual([0, 0, 0, 0]);
+  });
+  it('recent は資格をまたいだ新しい順 5 件で資格名つき', () => {
+    const v = buildProgressView(
+      [cert({ id: 'a', name: 'A' }), cert({ id: 'b', name: 'B' })],
+      [
+        log({ id: '1', certification_id: 'a', studied_on: '2026-12-01' }),
+        log({ id: '2', certification_id: 'b', studied_on: '2026-12-05' }),
+        log({ id: '3', certification_id: 'a', studied_on: '2026-12-03' }),
+      ],
+      [],
+      today,
+    );
+    expect(v.recent.map((r) => [r.log.id, r.certName])).toEqual([['2', 'B'], ['3', 'A'], ['1', 'A']]);
   });
 });
 

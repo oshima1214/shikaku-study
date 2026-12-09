@@ -49,7 +49,7 @@ export function Sheet({
       if (e.key !== 'Tab' || !dialog) return;
       const items = Array.from(
         dialog.querySelectorAll<HTMLElement>(
-          'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
+          'a[href], button:not([tabindex="-1"]), input:not([tabindex="-1"]), select:not([tabindex="-1"]), textarea:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
         ),
       ).filter((el) => !(el as HTMLButtonElement).disabled);
       if (items.length === 0) {

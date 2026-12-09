@@ -26,7 +26,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   if (!student) notFound();
 
   // 1 クエリあたり最大 1000 行（PostgREST の上限）。1 人分なので足りる想定。
-  const [certsRes, logsRes, itemsRes] = await Promise.all([
+  const [certsRes, logsRes, itemsRes, goalRes] = await Promise.all([
     supabase
       .from('certifications')
       .select('id, student_id, name, exam_date, ended_at, created_at')
@@ -42,6 +42,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
       .eq('student_id', id)
       .order('due_on', { ascending: false }),
+    supabase.from('profiles').select('weekly_goal_minutes').eq('id', id).maybeSingle(),
   ]);
   const today = todayJST();
   const certs = certsRes.data ?? [];
@@ -54,7 +55,11 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
         <p className="break-all text-sm text-gray-500">{student.account_name}</p>
       </div>
       <h2 className="px-4 font-semibold">進捗</h2>
-      <ProgressView model={buildProgressView(certs, logsRes.data ?? [], today)} readOnly />
+      <ProgressView
+        model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], today)}
+        readOnly
+        goalMinutes={goalRes.data?.weekly_goal_minutes ?? 300}
+      />
       <h2 className="px-4 font-semibold">予定</h2>
       <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly />
     </main>

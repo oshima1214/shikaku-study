@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ProgressView } from '@/components/ProgressView';
+import { LargeTitle } from '@/components/ui/LargeTitle';
 import { todayJST } from '@/lib/date';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { buildProgressView } from '@/lib/views/student';
@@ -17,11 +18,14 @@ export default async function ProgressPage() {
     .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
     // PostgREST の行数上限（1000件）に当たっても、新しい記録が残るように新しい順にする
     .order('studied_on', { ascending: false });
-  const model = buildProgressView(certs ?? [], logs ?? [], todayJST());
+  const { data: items } = await supabase
+    .from('plan_items')
+    .select('id, student_id, certification_id, due_on, title, done_at, position, created_at');
+  const model = buildProgressView(certs ?? [], logs ?? [], items ?? [], todayJST());
   return (
-    <main className="flex flex-col gap-4">
-      <h1 className="px-4 text-xl font-bold">進捗</h1>
-      <ProgressView model={model} readOnly={false} />
+    <main className="flex flex-col gap-2">
+      <LargeTitle title="進捗" />
+      <ProgressView model={model} readOnly={false} goalMinutes={profile.weekly_goal_minutes} />
     </main>
   );
 }

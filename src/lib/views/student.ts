@@ -8,9 +8,16 @@ export type PlanItem = Database['public']['Tables']['plan_items']['Row'];
 export type ProgressViewModel = {
   empty: boolean;
   streakDays: number;
+  /** 終了していない資格すべての今週の合計（分） */
+  weekMinutesAll: number;
+  planDone: number;
+  planTotal: number;
+  /** 資格をまたいだ新しい順 5 件 */
+  recent: { log: StudyLog; certName: string }[];
   certs: {
     id: string;
     name: string;
+    examDate: string | null;
     daysUntilExam: number | null;
     weekMinutes: number;
     totalMinutes: number;
@@ -20,9 +27,15 @@ export type ProgressViewModel = {
   endedCerts: { id: string; name: string; totalMinutes: number }[];
 };
 
+function compareLogsNewestFirst(a: StudyLog, b: StudyLog): number {
+  if (a.studied_on === b.studied_on) return a.created_at === b.created_at ? 0 : a.created_at < b.created_at ? 1 : -1;
+  return a.studied_on < b.studied_on ? 1 : -1;
+}
+
 export function buildProgressView(
   certs: Certification[],
   logs: StudyLog[],
+  items: PlanItem[],
   today: string,
 ): ProgressViewModel {
   const logsOf = (id: string) => logs.filter((l) => l.certification_id === id);
@@ -36,29 +49,36 @@ export function buildProgressView(
     return a.exam_date < b.exam_date ? -1 : 1;
   });
 
+  const activeIds = new Set(active.map((c) => c.id));
+  const activeLogs = logs.filter((l) => activeIds.has(l.certification_id));
+  const activeItems = items.filter((i) => activeIds.has(i.certification_id));
+  const nameOf = new Map(active.map((c) => [c.id, c.name]));
+
   return {
     empty: active.length === 0,
     streakDays: streakDays(
       logs.map((l) => l.studied_on),
       today,
     ),
+    weekMinutesAll: weekMinutes(activeLogs, today),
+    planDone: activeItems.filter((i) => i.done_at !== null).length,
+    planTotal: activeItems.length,
+    recent: activeLogs
+      .slice()
+      .sort(compareLogsNewestFirst)
+      .slice(0, 5)
+      .map((log) => ({ log, certName: nameOf.get(log.certification_id) ?? '' })),
     certs: sorted.map((c) => {
       const own = logsOf(c.id);
       return {
         id: c.id,
         name: c.name,
+        examDate: c.exam_date,
         daysUntilExam: daysUntil(c.exam_date, today),
         weekMinutes: weekMinutes(own, today),
         totalMinutes: totalMinutes(own),
         scores: scoreSeries(own),
-        recent: own
-          .slice()
-          .sort((a, b) =>
-            a.studied_on === b.studied_on
-              ? a.created_at < b.created_at ? 1 : -1
-              : a.studied_on < b.studied_on ? 1 : -1,
-          )
-          .slice(0, 5),
+        recent: own.slice().sort(compareLogsNewestFirst).slice(0, 5),
       };
     }),
     endedCerts: ended.map((c) => ({

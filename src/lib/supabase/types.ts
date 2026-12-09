@@ -276,4 +276,5 @@ export type Profile = {
   role: Role | null;
   display_name: string;
   account_name: string;
+  weekly_goal_minutes: number;
 };
