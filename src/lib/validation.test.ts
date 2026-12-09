@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCertification, validateStudyLog } from './validation';
+import { validateCertification, validatePlanItem, validateStudyLog } from './validation';
 
 describe('validateCertification', () => {
   it('正常: 前後の空白を除く', () => {
@@ -99,5 +99,28 @@ describe('validateStudyLog', () => {
         max_score: null,
       },
     });
+  });
+});
+
+describe('validatePlanItem', () => {
+  const base = { certification_id: 'c1', due_on: '2026-12-20', title: '過去問 第1章' };
+  it('正常: 空白を除く', () => {
+    expect(validatePlanItem({ ...base, title: '  過去問  ' })).toEqual({
+      ok: true,
+      value: { certification_id: 'c1', due_on: '2026-12-20', title: '過去問' },
+    });
+  });
+  it('内容が空はエラー', () => {
+    expect(validatePlanItem({ ...base, title: '   ' })).toEqual({ ok: false, error: 'やることを入れてください' });
+  });
+  it('101文字はエラー、100文字はOK', () => {
+    expect(validatePlanItem({ ...base, title: 'あ'.repeat(101) }).ok).toBe(false);
+    expect(validatePlanItem({ ...base, title: 'あ'.repeat(100) }).ok).toBe(true);
+  });
+  it('日付なしはエラー', () => {
+    expect(validatePlanItem({ ...base, due_on: '' })).toEqual({ ok: false, error: '日付を入れてください' });
+  });
+  it('資格なしはエラー', () => {
+    expect(validatePlanItem({ ...base, certification_id: '' })).toEqual({ ok: false, error: '資格を選んでください' });
   });
 });

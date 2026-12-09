@@ -72,3 +72,20 @@ export function validateStudyLog(input: StudyLogInput): StudyLogResult {
   }
   return { ok: true, value: { certification_id, studied_on, minutes, memo, score, max_score } };
 }
+
+export type PlanItemInput = { certification_id: string; due_on: string; title: string };
+
+export type PlanItemResult =
+  | { ok: true; value: { certification_id: string; due_on: string; title: string } }
+  | { ok: false; error: string };
+
+export function validatePlanItem(input: PlanItemInput): PlanItemResult {
+  const certification_id = input.certification_id.trim();
+  if (certification_id === '') return { ok: false, error: '資格を選んでください' };
+  const title = input.title.trim();
+  if (title.length === 0) return { ok: false, error: 'やることを入れてください' };
+  if ([...title].length > 100) return { ok: false, error: 'やることは100文字までです' };
+  const due_on = input.due_on.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due_on)) return { ok: false, error: '日付を入れてください' };
+  return { ok: true, value: { certification_id, due_on, title } };
+}
