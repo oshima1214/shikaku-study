@@ -17,7 +17,12 @@ export function LoginButton() {
     );
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'azure',
-      options: { scopes: 'email', redirectTo: `${window.location.origin}/auth/callback` },
+      options: {
+        scopes: 'email',
+        redirectTo: `${window.location.origin}/auth/callback`,
+        // 前回のアカウントで自動的に入らず、毎回アカウントを選べるようにする
+        queryParams: { prompt: 'select_account' },
+      },
     });
     if (error) {
       setError(`ログインできませんでした（${error.message}）`);

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { SignOutButton } from '@/components/SignOutButton';
 import { getCurrentProfile } from '@/lib/supabase/server';
 import { startAsStudent } from './actions';
 import { TeacherForm } from './teacher-form';
@@ -21,6 +22,10 @@ export default async function OnboardingPage() {
         </button>
       </form>
       <TeacherForm />
+      <div className="flex items-center justify-between border-t pt-4 text-sm text-gray-600">
+        <span>別のアカウントで入る</span>
+        <SignOutButton />
+      </div>
     </main>
   );
 }

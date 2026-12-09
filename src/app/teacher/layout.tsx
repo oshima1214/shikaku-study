@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { SignOutButton } from '@/components/SignOutButton';
 import { TabBar } from '@/components/TabBar';
 import { getCurrentProfile } from '@/lib/supabase/server';
 
@@ -15,6 +16,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
         <Link href="/teacher" className="truncate text-sm text-gray-600">
           {profile.display_name}（先生）
         </Link>
+        <SignOutButton />
       </header>
       {children}
       <TabBar items={TEACHER_TABS} />
