@@ -101,4 +101,18 @@ describe('checkAttachmentInput', () => {
       error: 'このファイルは送れません',
     });
   });
+  it('空のtypeはapplication/octet-streamにする', () => {
+    for (const type of ['', '  ']) {
+      expect(checkAttachmentInput(c, { ...good, type })).toEqual({
+        ok: true,
+        value: { ...good, type: 'application/octet-stream' },
+      });
+    }
+  });
+  it('nameは255文字、typeは100文字まで', () => {
+    expect(checkAttachmentInput(c, { ...good, name: 'a'.repeat(251) + '.pdf' }).ok).toBe(true);
+    expect(checkAttachmentInput(c, { ...good, name: 'a'.repeat(252) + '.pdf' })).toEqual({ ok: false, error: FAIL });
+    expect(checkAttachmentInput(c, { ...good, type: 'a'.repeat(100) }).ok).toBe(true);
+    expect(checkAttachmentInput(c, { ...good, type: 'a'.repeat(101) })).toEqual({ ok: false, error: FAIL });
+  });
 });

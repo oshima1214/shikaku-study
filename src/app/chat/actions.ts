@@ -47,7 +47,7 @@ export async function sendMessage(input: {
     attachment_path: attachment?.path ?? null,
     attachment_name: attachment?.name ?? null,
     attachment_size: attachment?.size ?? null,
-    attachment_type: attachment?.type || null,
+    attachment_type: attachment?.type ?? null,
   });
   if (error) return { ok: false, error: SEND_ERROR };
 

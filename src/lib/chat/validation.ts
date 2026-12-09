@@ -83,6 +83,7 @@ export function checkAttachmentInput(
   ) {
     return fail;
   }
+  if (name.length > 255 || type.length > 100) return fail;
   const prefix = `${classId}/`;
   if (
     !path.startsWith(prefix) ||
@@ -94,5 +95,6 @@ export function checkAttachmentInput(
   }
   const file = checkFile({ name, size, type });
   if (!file.ok) return file;
-  return { ok: true, value: { path, name, size, type } };
+  const normalizedType = type.trim() === '' ? 'application/octet-stream' : type;
+  return { ok: true, value: { path, name, size, type: normalizedType } };
 }
