@@ -59,8 +59,17 @@ npx supabase db push
 2. 「New query」を押します。
 3. `supabase/migrations/0001_profiles_classes.sql` を開き、中身をすべてコピーして貼り付け、「Run」を押します。
 4. 同じように、`supabase/migrations/0002_study_data.sql` を貼り付けて実行します。
+5. 同じように、`supabase/migrations/0003_chat.sql` を貼り付けて実行します。
 
-ファイル名の番号の小さい順（0001 → 0002）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0002 → 0003）に実行してください。順番を間違えるとエラーになります。
+
+#### チャットの設定を確かめる
+
+`0003_chat.sql` を適用したら、次の 2 つを確かめます。
+
+1. 左のメニューの「Storage」を開き、バケット `chat-files` ができていることを確かめます。
+2. 左のメニューの「Database」→「Replication」（または「Publications」）を開き、`supabase_realtime` の中に `chat_messages` が入っていることを確かめます。
+   入っていないと、新しいメッセージが画面に自動で出ません。
 
 ### 1-2. 環境変数に使う値を控える
 
