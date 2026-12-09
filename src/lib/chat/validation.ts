@@ -5,10 +5,18 @@ const BLOCKED_EXTENSIONS = new Set([
   'exe', 'bat', 'cmd', 'com', 'msi', 'scr', 'sh', 'ps1', 'vbs', 'js', 'jar', 'apk', 'app', 'dmg',
 ]);
 
+/** NFKC・前後の空白・末尾のドットと空白を取り除いた名前（Windows は末尾のドットと空白を無視する）。 */
+function normalizeName(fileName: string): string {
+  let name = fileName.normalize('NFKC').trim();
+  while (/[.\s]$/.test(name)) name = name.slice(0, -1);
+  return name;
+}
+
 function extensionOf(fileName: string): string | null {
-  const i = fileName.lastIndexOf('.');
+  const name = normalizeName(fileName);
+  const i = name.lastIndexOf('.');
   if (i < 0) return null;
-  return fileName.slice(i + 1).toLowerCase();
+  return name.slice(i + 1).toLowerCase();
 }
 
 export function validateChatBody(

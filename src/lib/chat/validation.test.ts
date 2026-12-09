@@ -29,6 +29,11 @@ describe('checkFile', () => {
     expect(checkFile({ name: 'SETUP.EXE', size: 10, type: '' })).toEqual({ ok: false, error: 'このファイルは送れません' });
     expect(checkFile({ name: 'run.sh', size: 10, type: '' })).toEqual({ ok: false, error: 'このファイルは送れません' });
   });
+  it('末尾のドット・空白や全角でも実行ファイルはNG', () => {
+    for (const name of ['a.exe.', 'a.exe ', 'a.exe. .', 'A.ＥＸＥ']) {
+      expect(checkFile({ name, size: 10, type: '' })).toEqual({ ok: false, error: 'このファイルは送れません' });
+    }
+  });
   it('拡張子なしはOK', () => {
     expect(checkFile({ name: 'メモ', size: 10, type: '' })).toEqual({ ok: true });
   });
