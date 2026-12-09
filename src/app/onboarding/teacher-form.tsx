@@ -30,6 +30,7 @@ export function TeacherForm() {
         )}
         {expanded ? (
           <button
+            key="submit"
             type="submit"
             disabled={pending}
             className="press min-h-12 w-full rounded-field bg-accent px-5 text-[17px] font-semibold text-white hover:bg-accent-pressed disabled:bg-disabled"
@@ -38,7 +39,9 @@ export function TeacherForm() {
           </button>
         ) : (
           <button
+            key="expand"
             type="button"
+            aria-expanded={false}
             onClick={() => setOpen(true)}
             className="press min-h-12 w-full rounded-field bg-ground px-5 text-[17px] font-semibold text-accent"
           >

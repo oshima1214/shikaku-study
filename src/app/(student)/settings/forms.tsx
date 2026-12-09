@@ -67,14 +67,16 @@ export function DisplayNameForm({ initial }: { initial: string }) {
   }
 
   return (
-    <ListGroup title="プロフィール">
-      <form onSubmit={submit} className="flex flex-col gap-3 p-4">
-        <TextField label="表示名" value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} />
-        <Err message={error} />
-        <Button type="submit" disabled={pending} className="w-full">変更</Button>
-      </form>
+    <>
+      <ListGroup title="プロフィール">
+        <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+          <TextField label="表示名" value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} />
+          <Err message={error} />
+          <Button type="submit" disabled={pending} className="w-full">変更</Button>
+        </form>
+      </ListGroup>
       {toast.node}
-    </ListGroup>
+    </>
   );
 }
 
@@ -104,6 +106,7 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
   }
 
   return (
+    <>
     <ListGroup title="週の目標" footer="ホームの輪（勉強時間）の目標になります。">
       <form onSubmit={submit} className="flex flex-col gap-3 p-4">
         <div className="flex flex-col gap-1.5">
@@ -117,8 +120,9 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
         <Err message={error} />
         <Button type="submit" disabled={pending} className="w-full">保存</Button>
       </form>
-      {toast.node}
     </ListGroup>
+    {toast.node}
+    </>
   );
 }
 
@@ -258,11 +262,32 @@ export function CertificationList({ certs }: { certs: CertRow[] }) {
   );
 }
 
-export function JoinClassForm() {
+export function ClassSection({ joined, className }: { joined: boolean; className: string | null }) {
+  // 参加するとフォームが消えるので、通知は残る親で出す
+  const toast = useToast();
+  return (
+    <>
+      <ListGroup title="クラス">
+        {joined ? (
+          <>
+            <div className="min-h-11 truncate px-4 py-2.5 text-base">
+              {className ?? '（クラス名を表示できません）'}
+            </div>
+            <LeaveClassButton />
+          </>
+        ) : (
+          <JoinClassForm onJoined={() => toast.show('クラスに入りました')} />
+        )}
+      </ListGroup>
+      {toast.node}
+    </>
+  );
+}
+
+function JoinClassForm({ onJoined }: { onJoined: () => void }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
-  const toast = useToast();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -274,7 +299,7 @@ export function JoinClassForm() {
       if (r.error) setError(r.error);
       else {
         setCode('');
-        toast.show('クラスに入りました');
+        onJoined();
       }
     } finally {
       setPending(false);
@@ -286,7 +311,6 @@ export function JoinClassForm() {
       <TextField label="クラスコード" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" />
       <Err message={error} />
       <Button type="submit" disabled={pending} className="w-full">入る</Button>
-      {toast.node}
     </form>
   );
 }
@@ -334,7 +358,7 @@ function DangerRow({
   );
 }
 
-export function LeaveClassButton() {
+function LeaveClassButton() {
   return (
     <DangerRow
       label="クラスを抜ける"

@@ -5,10 +5,9 @@ import { ListGroup } from '@/components/ui/ListGroup';
 import { signOut } from '@/lib/auth/actions';
 import {
   CertificationList,
+  ClassSection,
   DeleteAccountButton,
   DisplayNameForm,
-  JoinClassForm,
-  LeaveClassButton,
   WeeklyGoalForm,
 } from './forms';
 
@@ -50,18 +49,7 @@ export default async function SettingsPage() {
           ended: c.ended_at !== null,
         }))}
       />
-      <ListGroup title="クラス">
-        {membership ? (
-          <>
-            <div className="min-h-11 truncate px-4 py-2.5 text-base">
-              {className ?? '（クラス名を表示できません）'}
-            </div>
-            <LeaveClassButton />
-          </>
-        ) : (
-          <JoinClassForm />
-        )}
-      </ListGroup>
+      <ClassSection joined={Boolean(membership)} className={className} />
       <ListGroup title="アカウント">
         <form action={signOut}>
           <button
