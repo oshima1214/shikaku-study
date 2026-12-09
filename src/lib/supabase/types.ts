@@ -1,4 +1,4 @@
-// 0001_profiles_classes.sql と 0002_study_data.sql に合わせた手書きの型。
+// 0001_profiles_classes.sql と 0002_study_data.sql と 0003_chat.sql に合わせた手書きの型。
 // 列権限のため profiles / classes は `select *` できない。列を明示すること。
 
 type Role = 'student' | 'teacher';
@@ -168,6 +168,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      chat_messages: {
+        Row: {
+          id: string;
+          class_id: string;
+          sender_id: string | null;
+          sender_name: string;
+          sender_is_teacher: boolean;
+          body: string | null;
+          attachment_path: string | null;
+          attachment_name: string | null;
+          attachment_size: number | null;
+          attachment_type: string | null;
+          attachment_deleted_at: string | null;
+          created_at: string;
+        };
+        // sender_name / sender_is_teacher / created_at はトリガーが上書きするが、列は NOT NULL
+        Insert: {
+          id?: string;
+          class_id: string;
+          sender_id?: string | null;
+          sender_name?: string;
+          sender_is_teacher?: boolean;
+          body?: string | null;
+          attachment_path?: string | null;
+          attachment_name?: string | null;
+          attachment_size?: number | null;
+          attachment_type?: string | null;
+          attachment_deleted_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          class_id?: string;
+          sender_id?: string | null;
+          sender_name?: string;
+          sender_is_teacher?: boolean;
+          body?: string | null;
+          attachment_path?: string | null;
+          attachment_name?: string | null;
+          attachment_size?: number | null;
+          attachment_type?: string | null;
+          attachment_deleted_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      chat_reads: {
+        Row: { user_id: string; class_id: string; last_read_at: string };
+        Insert: { user_id: string; class_id: string; last_read_at: string };
+        Update: { user_id?: string; class_id?: string; last_read_at?: string };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -201,6 +253,13 @@ export type Database = {
         Args: { p_class: string };
         Returns: { id: string; display_name: string; account_name: string }[];
       };
+      mark_chat_read: { Args: { p_class: string }; Returns: undefined };
+      chat_unread_count: { Args: Record<string, never>; Returns: number };
+      chat_storage_files: {
+        Args: Record<string, never>;
+        Returns: { path: string; size: number; created_at: string }[];
+      };
+      mark_attachments_deleted: { Args: { p_paths: string[] }; Returns: undefined };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
