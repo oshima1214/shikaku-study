@@ -6,6 +6,18 @@ const startsWithPath = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`);
 
 export async function proxy(request: NextRequest) {
+  // Supabase の Redirect URLs に /auth/callback が許可されていないと、Site URL（/）に
+  // ?code= や ?error= を付けて戻ってくる。その場合もコールバックで処理する。
+  const { searchParams } = request.nextUrl;
+  if (
+    request.nextUrl.pathname === '/' &&
+    (searchParams.has('code') || searchParams.has('error'))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/auth/callback';
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
