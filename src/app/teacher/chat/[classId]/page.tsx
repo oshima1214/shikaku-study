@@ -28,14 +28,16 @@ export default async function TeacherChatPage({ params }: { params: Promise<{ cl
     loadMemberCounts(supabase, cls.id),
   ]);
   return (
-    <ChatRoom
-      classId={cls.id}
-      className={cls.name}
-      meId={me.id}
-      closed={cls.closed_at !== null}
-      teacherCount={counts.teachers}
-      studentCount={counts.students}
-      initialRows={rows}
-    />
+    <div className="mx-auto max-w-xl">
+      <ChatRoom
+        classId={cls.id}
+        className={cls.name}
+        meId={me.id}
+        closed={cls.closed_at !== null}
+        teacherCount={counts.teachers}
+        studentCount={counts.students}
+        initialRows={rows}
+      />
+    </div>
   );
 }

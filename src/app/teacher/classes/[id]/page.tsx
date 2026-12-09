@@ -110,7 +110,10 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
                   <span className="truncate text-xs text-secondary">{r.certNames.join('、') || '資格なし'}</span>
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-0.5 text-[13px]">
-                  <span className="font-semibold">{formatMinutes(r.weekMinutes)}</span>
+                  <span className="font-semibold whitespace-nowrap">
+                    今週 {formatMinutes(r.weekMinutes)}・<span className="sr-only">最新の点数 </span>
+                    {r.latestScore === null ? '－' : `${r.latestScore}%`}
+                  </span>
                   <span className="text-secondary"><LastLogged r={r} /></span>
                   {r.overdueCount > 0 && (
                     <span className="rounded-full bg-alert-soft px-2 py-0.5 text-xs font-semibold text-alert-text">

@@ -20,13 +20,14 @@ function monthDay(date: string): string {
   return `${m}月${d}日`;
 }
 
-function Stat({ label, color, value, goal }: { label: string; color: string; value: string; goal: string }) {
+function Stat({ label, labelClass, value, goal }: { label: string; labelClass: string; value: string; goal: string }) {
+  // 375px 幅で目標が長いときは、目標だけ次の行に回す（切らない）
   return (
     <div className="min-w-0">
-      <div className="text-xs font-semibold" style={{ color }}>{label}</div>
-      <div className="truncate text-xl font-bold">
-        {value}
-        <span className="text-[13px] font-medium text-secondary"> / {goal}</span>
+      <div className={`text-xs font-semibold ${labelClass}`}>{label}</div>
+      <div className="flex flex-wrap items-baseline gap-x-1">
+        <span className="text-xl font-bold">{value}</span>
+        <span className="text-[13px] font-medium whitespace-nowrap text-secondary">/ {goal}</span>
       </div>
     </div>
   );
@@ -79,9 +80,9 @@ export function ProgressView({
         <Card className="flex items-center gap-5">
           <ProgressRings rings={rings} label="今週の達成状況の輪" />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
-            <Stat label="今週の勉強" color="#C7003A" value={formatMinutes(rings.study.value)} goal={formatMinutes(rings.study.goal)} />
-            <Stat label="連続日数" color="#1E7E34" value={`${rings.streak.value}日`} goal={`${rings.streak.goal}日`} />
-            <Stat label="予定の達成" color="#0066CC" value={`${rings.plan.value}件`} goal={`${rings.plan.goal}件`} />
+            <Stat label="今週の勉強" labelClass="text-[#C7003A]" value={formatMinutes(rings.study.value)} goal={formatMinutes(rings.study.goal)} />
+            <Stat label="連続日数" labelClass="text-ok-text" value={`${rings.streak.value}日`} goal={`${rings.streak.goal}日`} />
+            <Stat label="予定の達成" labelClass="text-accent" value={`${rings.plan.value}件`} goal={`${rings.plan.goal}件`} />
           </div>
         </Card>
       </div>
@@ -119,6 +120,16 @@ export function ProgressView({
                 )}
               </div>
               <div className="h-px bg-separator" />
+              <dl className="grid grid-cols-2 gap-3">
+                <div className="min-w-0">
+                  <dt className="text-xs font-semibold text-secondary">今週</dt>
+                  <dd className="mt-0.5 text-[17px] font-bold">{formatMinutes(c.weekMinutes)}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-semibold text-secondary">累計</dt>
+                  <dd className="mt-0.5 text-[17px] font-bold">{formatMinutes(c.totalMinutes)}</dd>
+                </div>
+              </dl>
               <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-secondary">過去問の点数</div>
@@ -129,10 +140,7 @@ export function ProgressView({
                       {latest}
                       <span className="text-[13px] text-secondary">%</span>{' '}
                       {diff !== null && diff !== 0 && (
-                        <span
-                          className="text-[13px] font-semibold"
-                          style={{ color: diff > 0 ? '#1E7E34' : '#C4170C' }}
-                        >
+                        <span className={`text-[13px] font-semibold ${diff > 0 ? 'text-ok-text' : 'text-alert-text'}`}>
                           {diff > 0 ? `＋${diff}` : `−${Math.abs(diff)}`}
                         </span>
                       )}
@@ -179,7 +187,7 @@ export function ProgressView({
                     <span className="block min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold">{l.memo || certName}</span>
                       <span className="block truncate text-xs text-secondary">
-                        {monthDay(l.studied_on)}
+                        {monthDay(l.studied_on)}・{certName}
                         {l.score !== null && l.max_score !== null ? `・${l.score}/${l.max_score}点` : ''}
                       </span>
                     </span>

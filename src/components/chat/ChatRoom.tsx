@@ -177,6 +177,11 @@ export function ChatRoom({
   const onDeleted = useCallback((id: string) => {
     setRows((prev) => prev.filter((r) => r.id !== id));
   }, []);
+  // 自分の書き込みの「削除」は、押した1つだけに出す
+  const [openActions, setOpenActions] = useState<string | null>(null);
+  const toggleActions = useCallback((id: string) => {
+    setOpenActions((cur) => (cur === id ? null : id));
+  }, []);
 
   const first = useRef(true);
   const lastId = items[items.length - 1]?.id;
@@ -188,7 +193,9 @@ export function ChatRoom({
   }, [lastId]);
 
   return (
-    <div className="flex h-[calc(100dvh-9rem)] min-h-64 flex-col">
+    // 上のヘッダー 68px（py-3 + 44px のボタン）とタブバー 84px を引いた高さ。
+    // 外側のレイアウトの下余白（pb-[120px]）は、負の余白で打ち消して二重スクロールを防ぐ
+    <div className="-mb-[120px] flex h-[calc(100dvh-152px)] min-h-64 flex-col">
       <header className="flex items-center gap-2.5 border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150">
         <div
           aria-hidden="true"
@@ -219,6 +226,8 @@ export function ChatRoom({
                   url={item.attachment ? urls[item.attachment.path] : undefined}
                   onDeleted={onDeleted}
                   onImageLoad={onImageLoad}
+                  actionsOpen={openActions === item.id}
+                  onToggleActions={toggleActions}
                 />
               </Fragment>
             ))}

@@ -72,7 +72,7 @@ export function RecordSheet({
       setError(r.error);
       return;
     }
-    onDone(`${minutesNum}分 を記録しました`);
+    onDone(editing ? '保存しました' : `${minutesNum}分 を記録しました`);
   }
 
   async function remove() {
@@ -116,16 +116,21 @@ export function RecordSheet({
         className="flex flex-col gap-4 rounded-list bg-card p-4"
       >
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="rec-cert" className="text-[13px] font-semibold text-secondary">資格</label>
           {certs.length === 1 ? (
-            <p id="rec-cert" className="min-h-11 truncate py-2.5 text-base font-semibold">{certs[0].name}</p>
+            <>
+              <span className="text-[13px] font-semibold text-secondary">資格</span>
+              <span className="min-h-11 truncate py-2.5 text-base font-semibold">{certs[0].name}</span>
+            </>
           ) : (
-            <select id="rec-cert" value={certId} onChange={(e) => setCertId(e.target.value)} className={fieldClass}>
-              <option value="">選んでください</option>
-              {certs.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+            <>
+              <label htmlFor="rec-cert" className="text-[13px] font-semibold text-secondary">資格</label>
+              <select id="rec-cert" value={certId} onChange={(e) => setCertId(e.target.value)} className={fieldClass}>
+                <option value="">選んでください</option>
+                {certs.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </>
           )}
         </div>
         <TextField label="日付" type="date" value={studiedOn} onChange={(e) => setStudiedOn(e.target.value)} required />

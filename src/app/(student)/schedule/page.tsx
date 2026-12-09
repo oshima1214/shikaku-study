@@ -24,7 +24,7 @@ export default async function SchedulePage() {
   const nearest = upcoming.length > 0 ? Math.min(...upcoming) : null;
   return (
     <main className="flex flex-col gap-4">
-      <LargeTitle title="予定" eyebrow={nearest === null ? undefined : `試験まで ${nearest}日`} />
+      <LargeTitle title="予定" eyebrow={nearest === null ? undefined : nearest === 0 ? '試験は今日' : `試験まで ${nearest}日`} />
       <ScheduleView model={model} readOnly={false} today={today} />
     </main>
   );

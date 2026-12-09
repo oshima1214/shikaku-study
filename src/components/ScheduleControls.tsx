@@ -50,7 +50,7 @@ export function AddPlanItemRow({ certId, onAdded }: { certId: string; onAdded: (
     onAdded('予定を追加しました');
   }
 
-  const field = 'min-h-11 min-w-0 rounded-field bg-ground px-3 text-base text-ink outline-none placeholder:text-disabled focus:ring-2 focus:ring-accent';
+  const field = 'min-h-11 min-w-0 rounded-field bg-ground px-3 text-base text-ink outline-none placeholder:text-secondary focus:ring-2 focus:ring-accent';
   return (
     <form
       onSubmit={(e) => {
@@ -63,21 +63,27 @@ export function AddPlanItemRow({ certId, onAdded }: { certId: string; onAdded: (
         <span className="flex size-[26px] shrink-0 items-center justify-center text-accent">
           <Icon name="plus" size={22} />
         </span>
+        <label htmlFor={`add-title-${certId}`} className="sr-only">
+          やること
+        </label>
         <input
+          id={`add-title-${certId}`}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           maxLength={100}
           placeholder="やることを追加"
-          aria-label="やること"
           className={`${field} flex-1`}
         />
       </div>
       <div className="flex items-center gap-2 pl-[38px]">
+        <label htmlFor={`add-due-${certId}`} className="sr-only">
+          日付
+        </label>
         <input
+          id={`add-due-${certId}`}
           type="date"
           value={dueOn}
           onChange={(e) => setDueOn(e.target.value)}
-          aria-label="日付"
           required
           className={`${field} min-w-0 flex-1`}
         />

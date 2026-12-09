@@ -73,9 +73,9 @@ function CertCard({ cert, today, readOnly }: { cert: Cert; today: string; readOn
       setOpt({ id, done });
       try {
         const r = await togglePlanItem(id, done);
-        if (!r.ok) toast.show(r.error);
+        if (!r.ok) toast.show(r.error, { kind: 'error' });
       } catch {
-        toast.show('保存できませんでした。もう一度お試しください');
+        toast.show('保存できませんでした。もう一度お試しください', { kind: 'error' });
       }
     });
   }
@@ -157,7 +157,6 @@ function CertCard({ cert, today, readOnly }: { cert: Cert; today: string; readOn
                   setSheetOpen(true);
                 }}
                 className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center py-2 pl-1 pr-4 text-left"
-                aria-label={`${i.title} を編集`}
               >
                 <span
                   className={`w-full truncate text-base transition-colors duration-300 ${
@@ -165,6 +164,7 @@ function CertCard({ cert, today, readOnly }: { cert: Cert; today: string; readOn
                   }`}
                 >
                   {i.title}
+                  <span className="sr-only">を編集</span>
                 </span>
                 <span className={`text-[13px] font-semibold ${i.overdue ? 'text-alert-text' : 'text-secondary'}`}>
                   {i.overdue && <span aria-hidden="true" className="mr-1.5 inline-block size-2 rounded-full bg-alert align-baseline" />}

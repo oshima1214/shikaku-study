@@ -237,6 +237,7 @@ export type Database = {
           weekly_goal_minutes: number;
         }[];
       };
+      get_student_goal: { Args: { p_student: string }; Returns: number };
       create_class: {
         Args: { p_name: string };
         Returns: Database['public']['Tables']['classes']['Row'];

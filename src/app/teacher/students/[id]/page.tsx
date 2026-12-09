@@ -26,9 +26,11 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
     .flatMap((r) => r.data ?? [])
     .find((s) => s.id === id);
   if (!student) notFound();
+  // 戻る先: この生徒がいるクラス
+  const classId = (links ?? []).find((_, i) => (lists[i].data ?? []).some((s) => s.id === id))?.class_id;
 
   // 1 クエリあたり最大 1000 行（PostgREST の上限）。1 人分なので足りる想定。
-  const [certsRes, logsRes, itemsRes, goalRes] = await Promise.all([
+  const [certsRes, logsRes, itemsRes, goalRes, clsRes] = await Promise.all([
     supabase
       .from('certifications')
       .select('id, student_id, name, exam_date, ended_at, created_at')
@@ -44,16 +46,26 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
       .eq('student_id', id)
       .order('due_on', { ascending: false }),
-    supabase.from('profiles').select('weekly_goal_minutes').eq('id', id).maybeSingle(),
+    supabase.rpc('get_student_goal', { p_student: id }),
+    classId
+      ? supabase.from('classes').select('id, name').eq('id', classId).maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const cls = clsRes.data;
   const today = todayJST();
   const certs = certsRes.data ?? [];
+  // 目標は本人と担当の先生だけが読める（get_student_goal）。読めなかったときは
+  // 画面を止めずに、はじめの値 300分 を表示用にだけ使う（ほかの情報は出さない）
+  const goalMinutes = goalRes.error || goalRes.data == null ? 300 : goalRes.data;
 
   return (
-    <main className="flex flex-col gap-5">
-      <Link href="/teacher" className="inline-flex min-h-11 items-center gap-1 px-5 text-base font-semibold">
-        <Icon name="chevronRight" size={16} strokeWidth={2.5} className="rotate-180" />
-        クラス
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-5">
+      <Link
+        href={cls ? `/teacher/classes/${cls.id}` : '/teacher'}
+        className="inline-flex min-h-11 min-w-0 items-center gap-1 px-5 text-base font-semibold"
+      >
+        <Icon name="chevronRight" size={16} strokeWidth={2.5} className="shrink-0 rotate-180" />
+        <span className="truncate">{cls?.name ?? 'クラス'}</span>
       </Link>
       <div className="flex items-center gap-4 px-5">
         <Avatar name={student.display_name} size={64} />
@@ -62,12 +74,18 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
           <p className="truncate text-[13px] text-secondary">{student.account_name}</p>
         </div>
       </div>
-      <ProgressView
-        model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], today)}
-        readOnly
-        goalMinutes={goalRes.data?.weekly_goal_minutes ?? 300}
-      />
-      <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly today={today} />
+      <section aria-labelledby="sec-progress" className="flex flex-col gap-2">
+        <h2 id="sec-progress" className="px-5 text-[13px] font-semibold text-secondary">進捗</h2>
+        <ProgressView
+          model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], today)}
+          readOnly
+          goalMinutes={goalMinutes}
+        />
+      </section>
+      <section aria-labelledby="sec-schedule" className="flex flex-col gap-2">
+        <h2 id="sec-schedule" className="px-5 text-[13px] font-semibold text-secondary">予定</h2>
+        <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly today={today} />
+      </section>
     </main>
   );
 }

@@ -40,9 +40,9 @@ export function TabBar({ items }: { items: TabItem[] }) {
                   {badge !== null && (
                     <span
                       className="anim-pop absolute -top-1 -right-3 inline-block min-w-[18px] rounded-full bg-alert px-1 text-center text-[11px] leading-[18px] font-bold text-white"
-                      aria-label={`未読${badge}件`}
                     >
-                      {badge}
+                      <span aria-hidden="true">{badge}</span>
+                      <span className="sr-only">未読{badge}件</span>
                     </span>
                   )}
                 </span>

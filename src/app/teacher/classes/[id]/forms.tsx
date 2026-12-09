@@ -93,7 +93,7 @@ export function CodeCards({ studentCode, teacherCode }: { studentCode: string; t
       await navigator.clipboard.writeText(code);
       toast.show('コピーしました');
     } catch {
-      toast.show('コピーできませんでした');
+      toast.show('コピーできませんでした', { kind: 'error' });
     }
   }
   return (
