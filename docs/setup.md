@@ -313,6 +313,115 @@ Supabase の無料プランでは、一定期間（目安は 1 週間ほど）�
 
 停止を避けたいときは、有料プランにするか、定期的にアプリを開いて使ってください。
 
+## 8. 通知の準備
+
+生徒のスマートフォンに、決まった時刻の通知（毎日の通知、勉強できていないときの通知）を届けるための準備です。
+通知は、アプリを開いていなくても届きます。
+iPhone では、アプリを「ホーム画面に追加」したときだけ通知が届きます。
+
+> この手順は、実際の Supabase では動作を確かめていません。
+> 最初に自分の端末で、手順 8-7 のテストをしてから生徒に案内してください。
+
+### 8-1. 通知用の鍵（VAPID）を作る
+
+1. パソコンのターミナルで、次を実行します。
+
+```
+npx web-push generate-vapid-keys
+```
+
+2. 「Public Key」と「Private Key」の 2 つが表示されます。どちらも手元に控えておいてください。
+
+Private Key（秘密の鍵）は、人に見せたり、GitHub やチャットに貼ったりしないでください。
+
+### 8-2. Vercel の環境変数を入れる
+
+Vercel の Settings の「Environment Variables」（手順 3 と同じ画面）に、次の 3 つを入れます。
+
+| 名前 | 入れる値 | 注意 |
+| --- | --- | --- |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Public Key | 公開してよい値です |
+| `VAPID_PRIVATE_KEY` | Private Key | 「Sensitive」（鍵マーク）をオンにします。`NEXT_PUBLIC_` は付けません |
+| `VAPID_SUBJECT` | 連絡先。`mailto:` のあとに自分のメールアドレス（例: `mailto:you@example.com`） | |
+
+入れたら、Vercel で再デプロイします。
+
+### 8-3. データベースを準備する
+
+1. Supabase の「SQL Editor」を開きます。
+2. このリポジトリの `supabase/migrations/0006_notifications.sql` の中身を貼って、実行します。
+3. 「Success」と出れば完了です。
+
+### 8-4. 通知を送る関数（Edge Function）を作る
+
+通知を送る処理は、Supabase の Edge Function `send-notifications` として動かします。
+
+**Supabase CLI を使う方法**
+
+1. パソコンに [Supabase CLI](https://supabase.com/docs/guides/cli) を入れ、`supabase login` でログインします。
+2. このリポジトリのフォルダーで、プロジェクトとつなぎます。`<project-ref>` は Supabase の URL にある英数字です。
+
+```
+supabase link --project-ref <project-ref>
+```
+
+3. 関数を公開します。
+
+```
+supabase functions deploy send-notifications --no-verify-jwt
+```
+
+`--no-verify-jwt` を付けるのは、この関数がログインではなく、次の手順で決める合言葉（`CRON_SECRET`）で守られているためです。
+
+**管理画面に貼る方法**
+
+1. Supabase の「Edge Functions」を開き、新しい関数を `send-notifications` という名前で作ります。
+2. `supabase/functions/send-notifications/index.ts` の中身を貼ります。
+   `../_shared/payload.ts` を読み込んでいる部分があるので、`supabase/functions/_shared/payload.ts` の内容も同じ関数にファイルとして加えてください。
+   うまくいかないときは、CLI を使う方法をおすすめします。
+3. 「Verify JWT」（JWT の検証）はオフにします。
+
+### 8-5. 関数の秘密の値を入れる
+
+1. 合言葉 `CRON_SECRET` を作ります。ターミナルで次を実行すると、ランダムな文字列が出ます。
+
+```
+openssl rand -base64 32
+```
+
+2. 次の 4 つを、関数の秘密の値として入れます。CLI なら次のように実行します。
+
+```
+supabase secrets set VAPID_PUBLIC_KEY=<Public Key> VAPID_PRIVATE_KEY=<Private Key> VAPID_SUBJECT=mailto:you@example.com CRON_SECRET=<手順 1 の文字列>
+```
+
+管理画面なら、「Edge Functions」の「Secrets」に同じ名前で入れます。
+`SUPABASE_URL` と `SUPABASE_SERVICE_ROLE_KEY` は Supabase が自動で入れるので、入れる必要はありません。
+
+3. 値は、人に見せたり、GitHub やチャットに貼ったりしないでください。
+
+### 8-6. 5 分おきに動かす設定をする
+
+1. `docs/notifications-setup.sql` を開き、`<FUNCTION_URL>`（`https://<project-ref>.supabase.co/functions/v1/send-notifications`）と `<CRON_SECRET>`（手順 8-5 の文字列）を自分の値に書き換えます。
+2. Supabase の「SQL Editor」に貼って実行します。
+3. 書き換えた SQL は、保存したり共有したりせず、実行したら閉じてください。
+4. 止めたいときは、SQL Editor で `select cron.unschedule('send-notifications');` を実行します。
+
+### 8-7. iPhone で確かめる
+
+1. iPhone の Safari でアプリを開きます。
+2. 共有ボタン →「ホーム画面に追加」で、ホーム画面にアプリを置きます。
+3. ホーム画面のアイコンからアプリを開き、ログインします（生徒のアカウントです）。
+4. 「設定」を開き、通知の「通知をオンにする」を押して、出てくる確認で「許可」を選びます。
+5. 「この端末に通知が届きます」と出たら、「テスト通知を送る」を押します。通知が届けば成功です。
+6. 毎日の通知は、設定した時刻のあとの 5 分おきの実行で届きます。時刻を数分あとにして、待って確かめてください。
+
+届かないときは、次を確認してください。
+
+- 「通知が許可されていません」と出る: iPhone の「設定」→「通知」→ このアプリで、通知を許可してください。
+- テスト通知で鍵のエラーが出る: 手順 8-1 と 8-2 の値と、再デプロイを確認してください。
+- 時刻になっても届かない: 手順 8-4〜8-6 を確認してください。Supabase の「Edge Functions」のログで、`send-notifications` が呼ばれているか見られます。
+
 ## 退会の確認
 
 ファイルを送ったことのあるテスト用の生徒アカウントで、設定画面から退会（アカウント削除）できるか試してください。
