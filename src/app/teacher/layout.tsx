@@ -5,11 +5,14 @@ import { TabBar, type TabItem } from '@/components/TabBar';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getCurrentProfile();
+  // プロフィールと未読数は互いに関係がないので、同時に問い合わせる
+  const supabase = await createServerSupabase();
+  const [profile, { data: unread }] = await Promise.all([
+    getCurrentProfile(),
+    supabase.rpc('chat_unread_count'),
+  ]);
   if (!profile) redirect('/login');
   if (profile.role !== 'teacher') redirect('/');
-  const supabase = await createServerSupabase();
-  const { data: unread } = await supabase.rpc('chat_unread_count');
   const tabs: TabItem[] = [
     { href: '/teacher', label: '生徒', icon: 'people' },
     { href: '/teacher/chat', label: 'チャット', icon: 'chat', activeIcon: 'chatFill', badge: unread ?? 0 },

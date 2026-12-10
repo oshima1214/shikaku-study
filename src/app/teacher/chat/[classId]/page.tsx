@@ -9,18 +9,22 @@ export default async function TeacherChatPage({ params }: { params: Promise<{ cl
   if (!me) redirect('/login');
   const supabase = await createServerSupabase();
 
-  const { data: link } = await supabase
-    .from('class_teachers')
-    .select('class_id')
-    .eq('class_id', classId)
-    .eq('teacher_id', me.id)
-    .maybeSingle();
+  // 担当の確認とクラスの情報はどちらも classId だけで読めるので、同時に問い合わせる。
+  // 担当でなければクラスの情報は使わずに 404 にする。
+  const [{ data: link }, { data: cls }] = await Promise.all([
+    supabase
+      .from('class_teachers')
+      .select('class_id')
+      .eq('class_id', classId)
+      .eq('teacher_id', me.id)
+      .maybeSingle(),
+    supabase
+      .from('classes')
+      .select('id, name, closed_at, created_by, created_at')
+      .eq('id', classId)
+      .maybeSingle(),
+  ]);
   if (!link) notFound();
-  const { data: cls } = await supabase
-    .from('classes')
-    .select('id, name, closed_at, created_by, created_at')
-    .eq('id', classId)
-    .maybeSingle();
   if (!cls) notFound();
 
   const [rows, counts] = await Promise.all([

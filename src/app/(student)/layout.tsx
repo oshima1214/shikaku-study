@@ -6,10 +6,13 @@ import { Icon } from '@/components/ui/Icon';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  const profile = await getCurrentProfile();
-  if (!profile) redirect('/login');
+  // プロフィールと未読数は互いに関係がないので、同時に問い合わせる
   const supabase = await createServerSupabase();
-  const { data: unread } = await supabase.rpc('chat_unread_count');
+  const [profile, { data: unread }] = await Promise.all([
+    getCurrentProfile(),
+    supabase.rpc('chat_unread_count'),
+  ]);
+  if (!profile) redirect('/login');
   const tabs: TabItem[] = [
     { href: '/progress', label: '進捗', icon: 'rings' },
     { href: '/schedule', label: '予定', icon: 'calendar' },

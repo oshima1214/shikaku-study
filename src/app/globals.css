@@ -127,6 +127,14 @@ body {
   stroke-dasharray: var(--len, 30);
   animation: draw 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+@keyframes skeleton {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  animation: skeleton 1.4s ease-in-out infinite;
+}
 .press {
   transition: transform 0.18s ease;
 }

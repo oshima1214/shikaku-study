@@ -15,35 +15,40 @@ import { NotificationSection } from './NotificationSection';
 import { DEFAULT_NOTIFICATION_SETTINGS } from '@/lib/notifications/validation';
 
 export default async function SettingsPage() {
-  const profile = await getCurrentProfile();
-  if (!profile) redirect('/login');
   const supabase = await createServerSupabase();
 
-  const { data: certs } = await supabase
+  // 資格の一覧は本人の ID が要らないので、プロフィールを待たずに投げておく
+  const certsPromise = supabase
     .from('certifications')
     .select('id, name, exam_date, ended_at')
     .order('created_at');
+  const profile = await getCurrentProfile();
+  if (!profile) redirect('/login');
 
-  const { data: membership } = await supabase
-    .from('class_members')
-    .select('class_id')
-    .eq('student_id', profile.id)
-    .maybeSingle();
-  let className: string | null = null;
-  if (membership) {
+  // 所属クラス（所属 → クラス名の順に読む）と通知設定は互いに関係がないので、同時に進める
+  const loadClass = async (): Promise<{ joined: boolean; className: string | null }> => {
+    const { data: membership } = await supabase
+      .from('class_members')
+      .select('class_id')
+      .eq('student_id', profile.id)
+      .maybeSingle();
+    if (!membership) return { joined: false, className: null };
     const { data: cls } = await supabase
       .from('classes')
       .select('id, name')
       .eq('id', membership.class_id)
       .maybeSingle();
-    className = cls?.name ?? null;
-  }
-
-  const { data: ns } = await supabase
-    .from('notification_settings')
-    .select('daily_enabled, daily_time, daily_message, idle_enabled, idle_days, idle_message')
-    .eq('user_id', profile.id)
-    .maybeSingle();
+    return { joined: true, className: cls?.name ?? null };
+  };
+  const [{ data: certs }, { joined, className }, { data: ns }] = await Promise.all([
+    certsPromise,
+    loadClass(),
+    supabase
+      .from('notification_settings')
+      .select('daily_enabled, daily_time, daily_message, idle_enabled, idle_days, idle_message')
+      .eq('user_id', profile.id)
+      .maybeSingle(),
+  ]);
   const notification = ns
     ? { ...ns, daily_time: ns.daily_time.slice(0, 5) }
     : DEFAULT_NOTIFICATION_SETTINGS;
@@ -63,7 +68,7 @@ export default async function SettingsPage() {
           ended: c.ended_at !== null,
         }))}
       />
-      <ClassSection joined={Boolean(membership)} className={className} />
+      <ClassSection joined={joined} className={className} />
       <ListGroup title="アカウント">
         <SignOutButton variant="row" />
         <DeleteAccountButton />
