@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { updateShareStudyTime } from '@/app/(student)/settings/actions';
 import { formatMinutes } from '@/lib/progress';
-import { weekLabel, type RankingView as Ranking } from '@/lib/views/ranking';
+import { barPercent, weekLabel, type RankingView as Ranking } from '@/lib/views/ranking';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ListGroup, ListRow } from '../ui/ListGroup';
@@ -48,20 +48,35 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
             <span className="text-sm text-secondary">まだ公開している人がいません</span>
           </ListRow>
         ) : (
-          ranking.entries.map((e, i) => (
-            <ListRow key={`${e.rank}-${e.name}-${i}`} className={e.isMe ? 'bg-[#E8F1FF]' : ''}>
-              <span className="flex items-center gap-3">
-                <span className={`w-7 shrink-0 text-center text-[17px] font-extrabold ${e.rank <= 3 ? 'text-accent' : 'text-secondary'}`}>
-                  {e.rank}
+          ranking.entries.map((e, i) => {
+            // 1位の時間を一番長いバーにして、長さで競う
+            const pct = barPercent(e.minutes, ranking.entries[0]?.minutes ?? 0);
+            const barColor = e.isMe ? 'bg-accent' : e.rank === 1 ? 'bg-[#ffcc00]' : 'bg-[#9ec5f5]';
+            return (
+              <ListRow key={`${e.rank}-${e.name}-${i}`} className={e.isMe ? 'bg-[#E8F1FF]' : ''}>
+                <span className="flex items-center gap-3">
+                  <span className={`w-7 shrink-0 text-center text-[17px] font-extrabold ${e.rank <= 3 ? 'text-accent' : 'text-secondary'}`}>
+                    {e.rank}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate font-semibold">
+                        {e.name}
+                        {e.isMe && <span className="ml-1 text-xs text-accent">（あなた）</span>}
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums">{formatMinutes(e.minutes)}</span>
+                    </span>
+                    <span className="block h-3 overflow-hidden rounded-full bg-ground" aria-hidden>
+                      <span
+                        className={`anim-bar block h-full rounded-full ${barColor}`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </span>
+                  </span>
                 </span>
-                <span className="min-w-0 flex-1 truncate font-semibold">
-                  {e.name}
-                  {e.isMe && <span className="ml-1 text-xs text-accent">（あなた）</span>}
-                </span>
-                <span className="shrink-0 font-semibold tabular-nums">{formatMinutes(e.minutes)}</span>
-              </span>
-            </ListRow>
-          ))
+              </ListRow>
+            );
+          })
         )}
       </ListGroup>
 

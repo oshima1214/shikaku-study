@@ -46,3 +46,9 @@ export function weekLabel(start: string, end: string): string {
   };
   return `${md(start)}〜${md(end)}`;
 }
+
+/** バーの長さ（%）。1位（max）を100とする。少しでも勉強していれば見えるように最低2 */
+export function barPercent(minutes: number, max: number): number {
+  if (!(max > 0) || !(minutes > 0)) return 0;
+  return Math.max(2, Math.round((minutes / max) * 100));
+}

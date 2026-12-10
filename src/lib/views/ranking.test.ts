@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRanking, weekLabel } from './ranking';
+import { barPercent, parseRanking, weekLabel } from './ranking';
 
 const ok = {
   joined: true,
@@ -38,5 +38,17 @@ describe('weekLabel', () => {
   it('月/日〜月/日', () => {
     expect(weekLabel('2026-12-07', '2026-12-13')).toBe('12/7〜12/13');
     expect(weekLabel('2026-12-28', '2027-01-03')).toBe('12/28〜1/3');
+  });
+});
+
+describe('barPercent', () => {
+  it('1位の時間を100として比べる', () => {
+    expect(barPercent(380, 380)).toBe(100);
+    expect(barPercent(190, 380)).toBe(50);
+    expect(barPercent(0, 380)).toBe(0);
+  });
+  it('全員0分なら0、少しでも勉強していれば見えるように最低2', () => {
+    expect(barPercent(0, 0)).toBe(0);
+    expect(barPercent(1, 1000)).toBe(2);
   });
 });
