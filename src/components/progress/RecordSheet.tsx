@@ -36,17 +36,20 @@ export function RecordSheet({
   onClose,
   certs,
   initial,
+  preset,
   onDone,
 }: {
   open: boolean;
   onClose: () => void;
   certs: RecordCert[];
   initial: LogInitial | null;
+  /** 新しい記録の初期値（ホームのタイマーから開くとき） */
+  preset?: { minutes: number; studied_on: string };
   onDone: (message: string) => void;
 }) {
   const [certId, setCertId] = useState(initial?.certification_id ?? (certs.length === 1 ? certs[0].id : ''));
-  const [studiedOn, setStudiedOn] = useState(initial?.studied_on ?? todayJST());
-  const [minutes, setMinutes] = useState(initial ? String(initial.minutes) : '');
+  const [studiedOn, setStudiedOn] = useState(initial?.studied_on ?? preset?.studied_on ?? todayJST());
+  const [minutes, setMinutes] = useState(initial ? String(initial.minutes) : preset ? String(preset.minutes) : '');
   const [memo, setMemo] = useState(initial?.memo ?? '');
   const [score, setScore] = useState(initial?.score == null ? '' : String(initial.score));
   const [maxScore, setMaxScore] = useState(initial?.max_score == null ? '' : String(initial.max_score));

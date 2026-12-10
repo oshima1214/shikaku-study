@@ -27,5 +27,5 @@ export function studentAreaRedirect(role: Role): string | null {
 /** 先生の画面に入れないときの移す先。入れるなら null */
 export function teacherAreaRedirect(role: Role): string | null {
   if (role === null) return '/onboarding';
-  return role === 'teacher' ? null : '/progress';
+  return role === 'teacher' ? null : '/home';
 }

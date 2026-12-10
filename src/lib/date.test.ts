@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { daysBetween, todayJST, weekStartJST } from './date';
+import { describe, expect, it, test } from 'vitest';
+import { daysBetween, formatDayJa, todayJST, weekStartJST } from './date';
 
 describe('date', () => {
   test('todayJST: UTC 15:30 は日本時間の翌日', () => {
@@ -15,5 +15,12 @@ describe('date', () => {
     expect(daysBetween('2026-12-01', '2026-12-08')).toBe(7);
     expect(daysBetween('2026-12-08', '2026-12-08')).toBe(0);
     expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+  });
+});
+
+describe('formatDayJa', () => {
+  it('月日と曜日', () => {
+    expect(formatDayJa('2026-12-10')).toBe('12月10日（木）');
+    expect(formatDayJa('2027-01-03')).toBe('1月3日（日）');
   });
 });

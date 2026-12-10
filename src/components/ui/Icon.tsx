@@ -1,4 +1,5 @@
 export type IconName =
+  | 'home'
   | 'rings'
   | 'calendar'
   | 'chat'
@@ -22,6 +23,8 @@ const chatPath = 'M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.6-5A8.4 8.4 0 1 1 21 
 
 function shapes(name: IconName) {
   switch (name) {
+    case 'home':
+      return <path d="M3.5 10.5L12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6h-6v6H4.5a1 1 0 0 1-1-1z" />;
     case 'rings':
       return (
         <>

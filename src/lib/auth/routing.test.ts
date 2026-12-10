@@ -41,8 +41,8 @@ describe('teacherAreaRedirect（先生の画面に入れるか）', () => {
   it('先生ならそのまま', () => {
     expect(teacherAreaRedirect('teacher')).toBeNull();
   });
-  it('生徒は進捗の画面へ', () => {
-    expect(teacherAreaRedirect('student')).toBe('/progress');
+  it('生徒はホームへ', () => {
+    expect(teacherAreaRedirect('student')).toBe('/home');
   });
   it('ロール未設定なら初回設定へ', () => {
     expect(teacherAreaRedirect(null)).toBe('/onboarding');
