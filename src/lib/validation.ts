@@ -130,3 +130,17 @@ export function validateUnitStatus(input: string): UnitStatusResult {
   if (!/^[0-3]$/.test(text)) return { ok: false, error: '状態を選んでください' };
   return { ok: true, value: Number(text) as 0 | 1 | 2 | 3 };
 }
+
+export type UnitAdvanceResult =
+  | { ok: true; value: { ids: string[]; status: 1 | 2 | 3 } | null }
+  | { ok: false; error: string };
+
+/** 記録と一緒に進める単元。unit_ids はカンマ区切り。選んでいなければ value は null */
+export function validateUnitAdvance(input: { unit_ids: string; unit_status: string }): UnitAdvanceResult {
+  const ids = Array.from(new Set(input.unit_ids.split(',').map((s) => s.trim()).filter((s) => s !== '')));
+  if (ids.length === 0) return { ok: true, value: null };
+  if (ids.length > 200) return { ok: false, error: '単元は200までです' };
+  const text = input.unit_status.trim();
+  if (!/^[1-3]$/.test(text)) return { ok: false, error: 'どこまで進んだかを選んでください' };
+  return { ok: true, value: { ids, status: Number(text) as 1 | 2 | 3 } };
+}

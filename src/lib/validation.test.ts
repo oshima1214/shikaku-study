@@ -5,6 +5,7 @@ import {
   validatePlanItem,
   validateStudyLog,
   validateUnit,
+  validateUnitAdvance,
   validateUnitStatus,
   validateWeeklyGoal,
 } from './validation';
@@ -184,5 +185,24 @@ describe('validateUnitStatus', () => {
     for (const bad of ['4', '-1', 'x', '', '1.5']) {
       expect(validateUnitStatus(bad)).toEqual({ ok: false, error: '状態を選んでください' });
     }
+  });
+});
+
+describe('validateUnitAdvance', () => {
+  it('単元を選んでいなければ value は null', () => {
+    expect(validateUnitAdvance({ unit_ids: '', unit_status: '1' })).toEqual({ ok: true, value: null });
+    expect(validateUnitAdvance({ unit_ids: ' , ', unit_status: '' })).toEqual({ ok: true, value: null });
+  });
+  it('カンマ区切りの id と状態。重複は1つにする', () => {
+    expect(validateUnitAdvance({ unit_ids: 'a,b,a', unit_status: '1' })).toEqual({ ok: true, value: { ids: ['a', 'b'], status: 1 } });
+  });
+  it('状態が 1〜3 でなければエラー', () => {
+    for (const bad of ['0', '4', '', 'x']) {
+      expect(validateUnitAdvance({ unit_ids: 'a', unit_status: bad })).toEqual({ ok: false, error: 'どこまで進んだかを選んでください' });
+    }
+  });
+  it('201件はエラー', () => {
+    const ids = Array.from({ length: 201 }, (_, i) => `u${i}`).join(',');
+    expect(validateUnitAdvance({ unit_ids: ids, unit_status: '2' })).toEqual({ ok: false, error: '単元は200までです' });
   });
 });

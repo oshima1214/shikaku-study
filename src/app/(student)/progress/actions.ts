@@ -3,9 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { validateStudyLog } from '@/lib/validation';
+import { validateStudyLog, validateUnitAdvance } from '@/lib/validation';
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+/** warning: 保存はできたが、一部（単元の状態など）を変えられなかったときの知らせ */
+export type ActionResult = { ok: true; warning?: string } | { ok: false; error: string };
 
 const SAVE_ERROR = '保存できませんでした。もう一度お試しください';
 
@@ -32,11 +33,25 @@ export async function saveStudyLog(formData: FormData): Promise<ActionResult> {
   });
   if (!v.ok) return { ok: false, error: v.error };
   const id = field(formData, 'id');
+  // 進んだ単元は新しい記録のときだけ受け取る（記録と単元はつないで残さないので、直すときは使わない）
+  const advance = id
+    ? ({ ok: true, value: null } as const)
+    : validateUnitAdvance({ unit_ids: field(formData, 'unit_ids'), unit_status: field(formData, 'unit_status') });
+  if (!advance.ok) return { ok: false, error: advance.error };
   const { error } = id
     ? await supabase.from('study_logs').update(v.value).eq('id', id)
     : await supabase.from('study_logs').insert(v.value);
   if (error) return { ok: false, error: SAVE_ERROR };
   revalidatePath('/progress');
+  if (advance.value) {
+    const { error: unitsError } = await supabase.rpc('advance_cert_units', {
+      p_cert: v.value.certification_id,
+      p_ids: advance.value.ids,
+      p_status: advance.value.status,
+    });
+    if (unitsError) return { ok: true, warning: '記録は保存しましたが、単元の状態を変えられませんでした' };
+    revalidatePath(`/progress/units/${v.value.certification_id}`);
+  }
   return { ok: true };
 }
 
