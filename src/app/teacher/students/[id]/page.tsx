@@ -30,7 +30,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   const classId = (links ?? []).find((_, i) => (lists[i].data ?? []).some((s) => s.id === id))?.class_id;
 
   // 1 クエリあたり最大 1000 行（PostgREST の上限）。1 人分なので足りる想定。
-  const [certsRes, logsRes, itemsRes, goalRes, clsRes] = await Promise.all([
+  const [certsRes, logsRes, itemsRes, unitsRes, goalRes, clsRes] = await Promise.all([
     supabase
       .from('certifications')
       .select('id, student_id, name, exam_date, ended_at, created_at')
@@ -46,6 +46,11 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
       .eq('student_id', id)
       .order('due_on', { ascending: false }),
+    supabase
+      .from('cert_units')
+      .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')
+      .eq('student_id', id)
+      .order('position'),
     supabase.rpc('get_student_goal', { p_student: id }),
     classId
       ? supabase.from('classes').select('id, name').eq('id', classId).maybeSingle()
@@ -77,9 +82,10 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       <section aria-labelledby="sec-progress" className="flex flex-col gap-2">
         <h2 id="sec-progress" className="px-5 text-[13px] font-semibold text-secondary">進捗</h2>
         <ProgressView
-          model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], today)}
+          model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], unitsRes.data ?? [], today)}
           readOnly
           goalMinutes={goalMinutes}
+          unitsHrefBase={`/teacher/students/${id}/units`}
         />
       </section>
       <section aria-labelledby="sec-schedule" className="flex flex-col gap-2">

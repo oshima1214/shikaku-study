@@ -33,14 +33,64 @@ function Stat({ label, labelClass, value, goal }: { label: string; labelClass: s
   );
 }
 
+function CoverageRow({
+  coverage,
+  href,
+  readOnly,
+}: {
+  coverage: ProgressViewModel['certs'][number]['coverage'];
+  href: string;
+  readOnly: boolean;
+}) {
+  if (coverage === null) {
+    // 先生には「作る」案内を出さない
+    if (readOnly) return null;
+    return (
+      <Link href={href} className="flex min-h-11 items-center justify-between gap-2 text-[15px] font-semibold text-accent">
+        <span>範囲の一覧を作る</span>
+        <Icon name="chevronRight" size={16} strokeWidth={2.5} />
+      </Link>
+    );
+  }
+  return (
+    <Link href={href} className="flex flex-col gap-1.5" aria-label={`出題範囲の達成率 ${coverage.percent}%。単元の一覧を開く`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-xs font-semibold text-secondary">範囲</span>
+        <span className="flex items-center gap-1">
+          <span className="text-[17px] font-bold">
+            {coverage.percent}
+            <span className="text-[13px] text-secondary">%</span>
+          </span>
+          <Icon name="chevronRight" size={14} strokeWidth={2.5} className="text-secondary" />
+        </span>
+      </div>
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={coverage.percent}
+        className="h-2 overflow-hidden rounded-full bg-separator"
+      >
+        <div className="h-full rounded-full bg-accent" style={{ width: `${coverage.percent}%` }} />
+      </div>
+      <span className="text-xs text-secondary">
+        復習済み {coverage.done} / {coverage.total} 単元
+      </span>
+    </Link>
+  );
+}
+
 export function ProgressView({
   model,
   readOnly,
   goalMinutes,
+  unitsHrefBase,
 }: {
   model: ProgressViewModel;
   readOnly: boolean;
   goalMinutes: number;
+  /** 単元の一覧の画面の URL の頭。資格の id を後ろにつなぐ */
+  unitsHrefBase: string;
 }) {
   const [sheet, setSheet] = useState<{ key: number; initial: LogInitial | null } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -130,6 +180,7 @@ export function ProgressView({
                   <dd className="mt-0.5 text-[17px] font-bold">{formatMinutes(c.totalMinutes)}</dd>
                 </div>
               </dl>
+              <CoverageRow coverage={c.coverage} href={`${unitsHrefBase}/${c.id}`} readOnly={readOnly} />
               <div className="flex items-end justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-secondary">過去問の点数</div>

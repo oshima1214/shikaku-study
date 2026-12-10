@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { CertUnit } from '@/lib/coverage/coverage';
 import { buildProgressView, buildScheduleView, computeMove, weekStrip, type Certification, type PlanItem, type StudyLog } from './student';
 
 const cert = (o: Partial<Certification> & { id: string }): Certification => ({
@@ -22,7 +23,7 @@ const today = '2026-12-09'; // 水曜
 
 describe('buildProgressView', () => {
   it('資格 0 件なら empty', () => {
-    const v = buildProgressView([], [], [], today);
+    const v = buildProgressView([], [], [], [], today);
     expect(v.empty).toBe(true);
     expect(v.certs).toEqual([]);
     expect(v.streakDays).toBe(0);
@@ -31,6 +32,7 @@ describe('buildProgressView', () => {
     const v = buildProgressView(
       [cert({ id: 'a', ended_at: '2026-06-01T00:00:00Z' })],
       [log({ id: 'l', certification_id: 'a', studied_on: '2026-05-01', minutes: 90 })],
+      [],
       [],
       today,
     );
@@ -45,6 +47,7 @@ describe('buildProgressView', () => {
         cert({ id: 'late', exam_date: '2027-03-01' }),
         cert({ id: 'soon', exam_date: '2026-12-20' }),
       ],
+      [],
       [],
       [],
       today,
@@ -62,6 +65,7 @@ describe('buildProgressView', () => {
         log({ id: '3', certification_id: 'a', studied_on: '2026-12-07' }),
       ],
       [],
+      [],
       today,
     );
     expect(v.streakDays).toBe(3);
@@ -77,7 +81,7 @@ describe('buildProgressView', () => {
         max_score: d === 4 || d === 5 ? 100 : null,
       }),
     );
-    const v = buildProgressView([cert({ id: 'a' }), cert({ id: 'b' })], logs, [], today);
+    const v = buildProgressView([cert({ id: 'a' }), cert({ id: 'b' })], logs, [], [], today);
     const a = v.certs.find((c) => c.id === 'a')!;
     expect(a.totalMinutes).toBe(60);
     expect(a.weekMinutes).toBe(30); // 12/7 月〜
@@ -95,6 +99,7 @@ describe('buildProgressView', () => {
         log({ id: '4', certification_id: 'z', studied_on: '2026-12-09', minutes: 500 }),
       ],
       [],
+      [],
       today,
     );
     expect(v.weekMinutesAll).toBe(75);
@@ -108,13 +113,14 @@ describe('buildProgressView', () => {
         item({ id: 'i2', certification_id: 'a' }),
         item({ id: 'i3', certification_id: 'z', done_at: '2026-12-01T00:00:00Z' }),
       ],
+      [],
       today,
     );
     expect(v.planDone).toBe(1);
     expect(v.planTotal).toBe(2);
   });
   it('資格 0 件でも集計は 0', () => {
-    const v = buildProgressView([], [], [], today);
+    const v = buildProgressView([], [], [], [], today);
     expect([v.weekMinutesAll, v.planDone, v.planTotal, v.recent.length]).toEqual([0, 0, 0, 0]);
   });
   it('recent は資格をまたいだ新しい順 5 件で資格名つき', () => {
@@ -125,6 +131,7 @@ describe('buildProgressView', () => {
         log({ id: '2', certification_id: 'b', studied_on: '2026-12-05' }),
         log({ id: '3', certification_id: 'a', studied_on: '2026-12-03' }),
       ],
+      [],
       [],
       today,
     );
@@ -140,6 +147,35 @@ const item = (o: Partial<PlanItem> & { id: string; certification_id: string }): 
   position: 0,
   created_at: '2026-01-01T00:00:00Z',
   ...o,
+});
+
+describe('buildProgressView の達成率', () => {
+  const unit = (certification_id: string, status: number, position: number): CertUnit => ({
+    id: `${certification_id}-${position}`,
+    student_id: 's',
+    certification_id,
+    section: null,
+    title: 't',
+    status,
+    position,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
+  it('単元のない資格は coverage が null', () => {
+    const v = buildProgressView([cert({ id: 'a' })], [], [], [], today);
+    expect(v.certs[0].coverage).toBeNull();
+  });
+  it('復習済み2・未着手1 → 67%、done 2 / total 3。ほかの資格の単元は混ざらない', () => {
+    const v = buildProgressView(
+      [cert({ id: 'a' }), cert({ id: 'b' })],
+      [],
+      [],
+      [unit('a', 3, 0), unit('a', 3, 1), unit('a', 0, 2), unit('b', 1, 0)],
+      today,
+    );
+    expect(v.certs.find((c) => c.id === 'a')?.coverage).toEqual({ percent: 67, done: 2, total: 3 });
+    expect(v.certs.find((c) => c.id === 'b')?.coverage).toEqual({ percent: 33, done: 0, total: 1 });
+  });
 });
 
 describe('buildScheduleView', () => {

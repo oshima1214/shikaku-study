@@ -1,3 +1,4 @@
+import { computeCoverage, type CertUnit } from '@/lib/coverage/coverage';
 import { weekStartJST } from '@/lib/date';
 import type { Database } from '@/lib/supabase/types';
 import { daysUntil, isOverdue, scoreSeries, streakDays, totalMinutes, weekMinutes } from '../progress';
@@ -24,6 +25,8 @@ export type ProgressViewModel = {
     totalMinutes: number;
     scores: number[];
     recent: StudyLog[];
+    /** 出題範囲の達成率。単元がなければ null。done は復習済みの数 */
+    coverage: { percent: number; done: number; total: number } | null;
   }[];
   endedCerts: { id: string; name: string; totalMinutes: number }[];
 };
@@ -33,10 +36,16 @@ function compareLogsNewestFirst(a: StudyLog, b: StudyLog): number {
   return a.studied_on < b.studied_on ? 1 : -1;
 }
 
+function coverageOf(units: CertUnit[]): ProgressViewModel['certs'][number]['coverage'] {
+  const c = computeCoverage(units);
+  return c === null ? null : { percent: c.percent, done: c.counts[3], total: c.total };
+}
+
 export function buildProgressView(
   certs: Certification[],
   logs: StudyLog[],
   items: PlanItem[],
+  units: CertUnit[],
   today: string,
 ): ProgressViewModel {
   const logsOf = (id: string) => logs.filter((l) => l.certification_id === id);
@@ -80,6 +89,7 @@ export function buildProgressView(
         totalMinutes: totalMinutes(own),
         scores: scoreSeries(own),
         recent: own.slice().sort(compareLogsNewestFirst).slice(0, 5),
+        coverage: coverageOf(units.filter((u) => u.certification_id === c.id)),
       };
     }),
     endedCerts: ended.map((c) => ({

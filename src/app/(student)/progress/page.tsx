@@ -9,7 +9,7 @@ import { buildProgressView } from '@/lib/views/student';
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
   // 互いに関係のない問い合わせなので、同時に投げて待ち時間を1回分にする
-  const [profile, { data: certs }, { data: logs }, { data: items }] = await Promise.all([
+  const [profile, { data: certs }, { data: logs }, { data: items }, { data: units }] = await Promise.all([
     getCurrentProfile(),
     supabase
       .from('certifications')
@@ -23,14 +23,23 @@ export default async function ProgressPage() {
     supabase
       .from('plan_items')
       .select('id, student_id, certification_id, due_on, title, done_at, position, created_at'),
+    supabase
+      .from('cert_units')
+      .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')
+      .order('position'),
   ]);
   if (!profile) redirect('/login');
-  const model = buildProgressView(certs ?? [], logs ?? [], items ?? [], todayJST());
+  const model = buildProgressView(certs ?? [], logs ?? [], items ?? [], units ?? [], todayJST());
   return (
     <main className="flex flex-col gap-2">
       <LargeTitle title="進捗" />
       <InstallBanner />
-      <ProgressView model={model} readOnly={false} goalMinutes={profile.weekly_goal_minutes} />
+      <ProgressView
+        model={model}
+        readOnly={false}
+        goalMinutes={profile.weekly_goal_minutes}
+        unitsHrefBase="/progress/units"
+      />
     </main>
   );
 }
