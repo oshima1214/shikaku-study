@@ -281,7 +281,7 @@ openssl rand -base64 24
 
 | 名前 | 内容 | 入れないとき |
 | --- | --- | --- |
-| `GEMINI_MODEL` | 使うモデルの名前 | `gemini-2.5-flash` |
+| `GEMINI_MODEL` | 使うモデルの名前 | `gemini-3.5-flash-lite` |
 | `AI_DAILY_LIMIT` | 1 人が 1 日に聞ける回数（1〜1000） | 20 回（日本時間の 0 時に戻ります） |
 
 5. Vercel で再デプロイします。
