@@ -1,10 +1,14 @@
 import { AiError, type AiProvider, type AiTurn } from './provider';
 
-export function buildGeminiBody(history: AiTurn[], system: string): object {
+export function buildGeminiBody(history: AiTurn[], system: string, model?: string): object {
+  const generationConfig: Record<string, unknown> = { maxOutputTokens: 2048, temperature: 0.7 };
+  // 2.5 Flash 系は答える前に「考える」処理をし、その分も maxOutputTokens に数える。
+  // 考えるだけで上限に達して返事が空になるのを防ぐため、考える処理を止める（Flash 系だけが 0 にできる）。
+  if (model && /2\.5-flash/.test(model)) generationConfig.thinkingConfig = { thinkingBudget: 0 };
   return {
     systemInstruction: { parts: [{ text: system }] },
     contents: history.map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
-    generationConfig: { maxOutputTokens: 1024, temperature: 0.7 },
+    generationConfig,
   };
 }
 
@@ -26,11 +30,21 @@ export function createGeminiProvider(opts: {
         const res = await fetchImpl(url, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify(buildGeminiBody(history, system)),
+          body: JSON.stringify(buildGeminiBody(history, system, model)),
           signal: controller.signal,
         });
         if (res.status === 429) throw new AiError('busy', 'Gemini rate limited (429)');
-        if (!res.ok) throw new AiError('failed', `Gemini HTTP ${res.status}`);
+        if (!res.ok) {
+          // Google が返す理由（例: API key not valid / model not found）をログ用に添える。鍵は含まれない
+          let reason = '';
+          try {
+            const err = (await res.json()) as { error?: { message?: unknown } };
+            if (typeof err.error?.message === 'string') reason = `: ${err.error.message.slice(0, 200)}`;
+          } catch {
+            // 本文が読めなくても続ける
+          }
+          throw new AiError('failed', `Gemini HTTP ${res.status}${reason}`);
+        }
         const json = (await res.json()) as GeminiResponse;
         const parts = json.candidates?.[0]?.content?.parts ?? [];
         const text = parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('');

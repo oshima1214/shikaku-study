@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { LargeTitle } from '@/components/ui/LargeTitle';
 import { ListGroup } from '@/components/ui/ListGroup';
-import { signOut } from '@/lib/auth/actions';
+import { SignOutButton } from '@/components/SignOutButton';
 import {
   CertificationList,
   ClassSection,
@@ -63,14 +63,7 @@ export default async function SettingsPage() {
       />
       <ClassSection joined={Boolean(membership)} className={className} />
       <ListGroup title="アカウント">
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="press flex min-h-11 w-full items-center px-4 py-2.5 text-left text-base text-accent active:bg-ground"
-          >
-            ログアウト
-          </button>
-        </form>
+        <SignOutButton variant="row" />
         <DeleteAccountButton />
       </ListGroup>
     </main>

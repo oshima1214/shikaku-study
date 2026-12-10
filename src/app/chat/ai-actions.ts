@@ -120,6 +120,8 @@ export async function sendAiQuestion(input: {
     try {
       text = await getAiProvider().generate(history, SYSTEM_PROMPT);
     } catch (e) {
+      // 原因を Vercel のログで見られるようにする（鍵や質問の中身は出さない）
+      console.error('AI の呼び出しに失敗しました:', e instanceof Error ? e.message : 'unknown');
       return await fail(e instanceof AiError && e.kind === 'busy' ? BUSY_ERROR : AI_FAILED_ERROR, kept);
     }
 

@@ -7,11 +7,24 @@ const ok = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('buildGeminiBody', () => {
+  it('2.5 Flash では考える処理を止める（返事が空になるのを防ぐ）', () => {
+    const body = buildGeminiBody([{ role: 'user', text: 'q' }], 'SYS', 'gemini-2.5-flash') as {
+      generationConfig: { thinkingConfig?: { thinkingBudget: number } };
+    };
+    expect(body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 });
+  });
+  it('ほかのモデルでは thinkingConfig を付けない', () => {
+    const body = buildGeminiBody([{ role: 'user', text: 'q' }], 'SYS', 'gemini-2.5-pro') as {
+      generationConfig: Record<string, unknown>;
+    };
+    expect(body.generationConfig).not.toHaveProperty('thinkingConfig');
+  });
+
   it('has the expected shape', () => {
     expect(buildGeminiBody(hist, 'SYS')).toEqual({
       systemInstruction: { parts: [{ text: 'SYS' }] },
       contents: [{ role: 'user', parts: [{ text: 'こんにちは' }] }],
-      generationConfig: { maxOutputTokens: 1024, temperature: 0.7 },
+      generationConfig: { maxOutputTokens: 2048, temperature: 0.7 },
     });
   });
 });
