@@ -13,6 +13,8 @@ export type Database = {
           display_name: string;
           account_name: string;
           weekly_goal_minutes: number;
+          pet_id: string;
+          pet_motion: string;
           created_at: string;
         };
         Insert: {
@@ -322,6 +324,8 @@ export type Database = {
           display_name: string;
           account_name: string;
           weekly_goal_minutes: number;
+          pet_id: string;
+          pet_motion: string;
         }[];
       };
       get_student_goal: { Args: { p_student: string }; Returns: number };
