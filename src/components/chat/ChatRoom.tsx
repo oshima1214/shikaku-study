@@ -1,5 +1,6 @@
 'use client';
 
+import { ChatShell } from './ChatShell';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { markRead } from '@/app/chat/actions';
 import { loadRecentMessages } from '@/lib/chat/load';
@@ -196,9 +197,7 @@ export function ChatRoom({
   }, [lastId]);
 
   return (
-    // 上のヘッダー 68px（py-3 + 44px のボタン）とタブバー 84px を引いた高さ。
-    // 外側のレイアウトの下余白（pb-[120px]）は、負の余白で打ち消して二重スクロールを防ぐ
-    <div className="-mb-[120px] flex h-[calc(100dvh-152px)] min-h-64 flex-col">
+    <ChatShell>
       {tabs}
       <header className="flex items-center gap-2.5 border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150">
         <div
@@ -214,7 +213,7 @@ export function ChatRoom({
           </p>
         </div>
       </header>
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-white px-3.5">
+      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-white px-3.5">
         {items.length === 0 ? (
           <p className="py-8 text-center text-sm text-secondary">まだメッセージはありません</p>
         ) : (
@@ -245,6 +244,6 @@ export function ChatRoom({
       ) : (
         <Composer classId={classId} onSent={onSent} />
       )}
-    </div>
+    </ChatShell>
   );
 }

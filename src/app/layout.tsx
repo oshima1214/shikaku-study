@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { RegisterServiceWorker } from '@/components/pwa/RegisterServiceWorker';
+import { ViewportVars } from '@/components/ViewportVars';
 
 export const metadata: Metadata = {
   title: '資格学習',
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ja">
       <body className="bg-ground text-ink antialiased">{children}
         <RegisterServiceWorker />
+        <ViewportVars />
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import { ChatShell } from './ChatShell';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { deleteAiConversation, sendAiQuestion } from '@/app/chat/ai-actions';
@@ -154,7 +155,7 @@ export function AiChat({
   const canSend = hasText && !waiting && !atLimit;
 
   return (
-    <div className="-mb-[120px] flex h-[calc(100dvh-152px)] min-h-64 flex-col">
+    <ChatShell>
       {tabs}
       <header className="flex items-center gap-2.5 border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2.5 backdrop-blur-xl backdrop-saturate-150">
         <div
@@ -176,7 +177,7 @@ export function AiChat({
           会話
         </button>
       </header>
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-white px-3.5">
+      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-3.5">
         <ul className="flex flex-col gap-1.5 py-3">
           {messages.length === 0 && (
             <li className="flex flex-col items-start">
@@ -304,6 +305,6 @@ export function AiChat({
         </div>
       </Sheet>
       {toast.node}
-    </div>
+    </ChatShell>
   );
 }

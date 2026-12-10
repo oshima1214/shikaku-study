@@ -20,7 +20,7 @@ export function TabBar({ items }: { items: TabItem[] }) {
   return (
     <nav
       aria-label="メインメニュー"
-      className="fixed inset-x-0 bottom-0 z-40 h-[84px] border-t-[0.5px] border-black/20 bg-[rgba(249,249,249,0.78)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] backdrop-saturate-[180%]"
+      className="hide-with-keyboard fixed inset-x-0 bottom-0 z-40 h-[84px] border-t-[0.5px] border-black/20 bg-[rgba(249,249,249,0.78)] pb-[env(safe-area-inset-bottom)] backdrop-blur-[20px] backdrop-saturate-[180%]"
     >
       <ul className="mx-auto flex h-full max-w-xl">
         {items.map((item) => {
