@@ -2,19 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { parseTimer, timerKey, type TimerState } from './session';
+import { createTimerStorage } from './storage';
+import { todayJST } from '@/lib/date';
 
 // 同じタブの中での書き換えを知らせる合図（ほかのタブからは storage イベントが来る）
 const CHANGE_EVENT = 'study-timer-change';
-// localStorage が使えない（プライベートモードなど）ときは、この画面の中だけで持つ
-const memory = new Map<string, string>();
-
-function readRaw(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return memory.get(key) ?? null;
-  }
-}
+const store = createTimerStorage(() => window.localStorage);
 
 function subscribe(onChange: () => void) {
   window.addEventListener('storage', onChange);
@@ -34,20 +27,14 @@ export function useTimer(userId: string) {
   // 文字列のまま受け取り、変わったときだけ読み直す（毎回新しい値を作らない）
   const raw = useSyncExternalStore(
     subscribe,
-    () => readRaw(key),
+    () => store.read(key),
     () => undefined,
   );
   const state: TimerState | null = useMemo(() => (raw === undefined ? null : parseTimer(raw)), [raw]);
 
   const update = useCallback(
     (next: TimerState | null) => {
-      try {
-        if (next === null) window.localStorage.removeItem(key);
-        else window.localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        if (next === null) memory.delete(key);
-        else memory.set(key, JSON.stringify(next));
-      }
+      store.write(key, next === null ? null : JSON.stringify(next));
       window.dispatchEvent(new Event(CHANGE_EVENT));
     },
     [key],
@@ -65,4 +52,19 @@ export function useNow(active: boolean): number {
     return () => window.clearInterval(id);
   }, [active]);
   return now;
+}
+
+function subscribeDay(onChange: () => void) {
+  // 1分ごとと、アプリに戻ってきたとき（翌朝ホーム画面から開いたときなど）に読み直す
+  const id = window.setInterval(onChange, 60_000);
+  document.addEventListener('visibilitychange', onChange);
+  return () => {
+    window.clearInterval(id);
+    document.removeEventListener('visibilitychange', onChange);
+  };
+}
+
+/** 端末の今日（日本時間）。サーバーでの描画では serverToday */
+export function useTodayJST(serverToday: string): string {
+  return useSyncExternalStore(subscribeDay, () => todayJST(), () => serverToday);
 }

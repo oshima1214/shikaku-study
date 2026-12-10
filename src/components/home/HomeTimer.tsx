@@ -14,7 +14,7 @@ import {
   resumeTimer,
   startTimer,
 } from '@/lib/timer/session';
-import { useNow, useTimer } from '@/lib/timer/useTimer';
+import { useNow, useTimer, useTodayJST } from '@/lib/timer/useTimer';
 import { RecordSheet, type RecordCert } from '../progress/RecordSheet';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -39,8 +39,8 @@ export function HomeTimer({
   const toast = useToast();
   const [sheetKey, setSheetKey] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
-  // 開いたまま日付が変わっても合うように、勉強中は端末の時刻から今日を出す
-  const today = state?.status === 'running' ? todayJST(new Date(now)) : serverToday;
+  // 開いたまま日付が変わっても、翌朝アプリに戻ってきても合うように、端末の今日を使う
+  const today = useTodayJST(serverToday);
 
   const status = state?.status ?? 'idle';
   const ms = state ? elapsedMs(state, now) : 0;
