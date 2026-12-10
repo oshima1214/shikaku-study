@@ -7,6 +7,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { UnsavedNotice, useReportUnsaved } from '@/components/unsaved/UnsavedChanges';
 import { useToast } from '@/components/ui/Toast';
+import { UNIT_TEMPLATES } from '@/lib/coverage/templates';
 import { goalOptions } from '@/lib/goal';
 import {
   addCertification,
@@ -159,6 +160,7 @@ function CertSheet({
 }) {
   const [name, setName] = useState(cert?.name ?? '');
   const [examDate, setExamDate] = useState(cert?.examDate ?? '');
+  const [template, setTemplate] = useState('');
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
 
@@ -185,7 +187,7 @@ function CertSheet({
     if (cert) {
       void run(() => updateCertification({}, formOf({ id: cert.id, ...fields })), '保存できませんでした。もう一度お試しください', '資格を保存しました');
     } else {
-      void run(() => addCertification({}, formOf(fields)), '追加できませんでした。もう一度お試しください', '資格を追加しました');
+      void run(() => addCertification({}, formOf({ ...fields, template })), '追加できませんでした。もう一度お試しください', '資格を追加しました');
     }
   }
 
@@ -204,6 +206,19 @@ function CertSheet({
       <form id="cert-form" onSubmit={submit} className="flex flex-col gap-4 rounded-list bg-card p-4">
         <TextField label="資格名" value={name} onChange={(e) => setName(e.target.value)} placeholder="資格名" autoComplete="off" />
         <TextField label="試験日（わからなければ空でOK）" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
+        {!cert && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="cert-template" className="text-[13px] font-semibold text-secondary">
+              範囲の一覧（単元の一覧から始められます）
+            </label>
+            <select id="cert-template" value={template} onChange={(e) => setTemplate(e.target.value)} className={fieldClass}>
+              <option value="">あとで作る</option>
+              {UNIT_TEMPLATES.map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
       </form>
       {error && <p role="alert" className="break-words px-1 pt-3 text-sm font-semibold text-alert-text">{error}</p>}
       <div className="flex flex-col gap-1 pt-4">

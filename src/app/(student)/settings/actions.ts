@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { findTemplate } from '@/lib/coverage/templates';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { validateCertification, validateWeeklyGoal } from '@/lib/validation';
@@ -51,10 +52,26 @@ function readCertification(formData: FormData) {
 
 export async function addCertification(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
   const { supabase } = await requireUser();
+  // 範囲の一覧（任意）。資格名が空なら、選んだ一覧の名前を資格名にする
+  const templateId = String(formData.get('template') ?? '');
+  const template = templateId === '' ? undefined : findTemplate(templateId);
+  if (templateId !== '' && !template) return { error: '一覧が見つかりません' };
+  if (template && String(formData.get('name') ?? '').trim() === '') formData.set('name', template.name);
   const v = readCertification(formData);
   if (!v.ok) return { error: v.error };
-  const { error } = await supabase.from('certifications').insert(v.value);
-  if (error) return { error: error.message };
+  const { data, error } = await supabase.from('certifications').insert(v.value).select('id').single();
+  if (error || !data) return { error: error?.message ?? '追加できませんでした。もう一度お試しください' };
+  if (template) {
+    const { error: unitsError } = await supabase.rpc('insert_cert_units', {
+      p_cert: data.id,
+      p_units: template.units,
+      p_only_if_empty: true,
+    });
+    if (unitsError) {
+      done();
+      return { error: '資格は追加しましたが、範囲の一覧を入れられませんでした' };
+    }
+  }
   return done();
 }
 
