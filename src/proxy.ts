@@ -1,9 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { proxyRedirect } from '@/lib/auth/routing';
 import type { Database } from '@/lib/supabase/types';
-
-const startsWithPath = (pathname: string, base: string) =>
-  pathname === base || pathname.startsWith(`${base}/`);
 
 export async function proxy(request: NextRequest) {
   // Supabase の Redirect URLs に /auth/callback が許可されていないと、Site URL（/）に
@@ -41,35 +39,15 @@ export async function proxy(request: NextRequest) {
     return res;
   };
 
-  const { pathname } = request.nextUrl;
   // getClaims は JWT の署名を手元で確かめる（非対称鍵のプロジェクトでは Auth サーバーへの
   // 問い合わせが要らない）。期限切れならここでトークンを更新し、cookie に書き戻す。
   const { data: claimsData } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub ?? null;
-  const isLogin = startsWithPath(pathname, '/login');
+  const signedIn = Boolean(claimsData?.claims?.sub);
 
-  if (startsWithPath(pathname, '/auth')) return response; // OAuth コールバック
-
-  if (!userId) return isLogin ? response : redirectTo('/login');
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', userId)
-    .maybeSingle();
-  const role = profile?.role ?? null;
-
-  if (role === null) {
-    return startsWithPath(pathname, '/onboarding') ? response : redirectTo('/onboarding');
-  }
-  const home = role === 'teacher' ? '/teacher' : '/progress';
-  if (isLogin || startsWithPath(pathname, '/onboarding')) return redirectTo(home);
-
-  if (role === 'teacher' && !startsWithPath(pathname, '/teacher') && pathname !== '/') {
-    return redirectTo('/teacher');
-  }
-  if (role === 'student' && startsWithPath(pathname, '/teacher')) return redirectTo('/progress');
-  return response;
+  // ここでは DB を読まない（毎回 1 往復かかるため）。ロールによる振り分けは、
+  // どのみちプロフィールを読む各レイアウトとトップ画面で行う。
+  const to = proxyRedirect(request.nextUrl.pathname, signedIn);
+  return to === null ? response : redirectTo(to);
 }
 
 export const config = {

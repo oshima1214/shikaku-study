@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { SignOutButton } from '@/components/SignOutButton';
 import { TabBar, type TabItem } from '@/components/TabBar';
 import { Icon } from '@/components/ui/Icon';
+import { studentAreaRedirect } from '@/lib/auth/routing';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
@@ -13,9 +14,13 @@ export default async function StudentLayout({ children }: { children: React.Reac
     supabase.rpc('chat_unread_count'),
   ]);
   if (!profile) redirect('/login');
+  const away = studentAreaRedirect(profile.role);
+  if (away) redirect(away);
   const tabs: TabItem[] = [
-    { href: '/progress', label: '進捗', icon: 'rings' },
-    { href: '/schedule', label: '予定', icon: 'calendar' },
+    // 進捗と予定は本人の操作でしか変わらず、操作のたびに作り直される（revalidatePath）ので、
+    // 先読みしておいた内容を出しても古くならない。チャットは新しさが大事なので先読みしない。
+    { href: '/progress', label: '進捗', icon: 'rings', prefetchAll: true },
+    { href: '/schedule', label: '予定', icon: 'calendar', prefetchAll: true },
     { href: '/chat', label: 'チャット', icon: 'chat', activeIcon: 'chatFill', badge: unread ?? 0 },
   ];
   return (

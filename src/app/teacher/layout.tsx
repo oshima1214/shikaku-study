@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SignOutButton } from '@/components/SignOutButton';
 import { TabBar, type TabItem } from '@/components/TabBar';
+import { teacherAreaRedirect } from '@/lib/auth/routing';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
@@ -12,7 +13,8 @@ export default async function TeacherLayout({ children }: { children: React.Reac
     supabase.rpc('chat_unread_count'),
   ]);
   if (!profile) redirect('/login');
-  if (profile.role !== 'teacher') redirect('/');
+  const away = teacherAreaRedirect(profile.role);
+  if (away) redirect(away);
   const tabs: TabItem[] = [
     { href: '/teacher', label: '生徒', icon: 'people' },
     { href: '/teacher/chat', label: 'チャット', icon: 'chat', activeIcon: 'chatFill', badge: unread ?? 0 },

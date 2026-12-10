@@ -1,4 +1,6 @@
+import { redirect } from 'next/navigation';
 import { Icon } from '@/components/ui/Icon';
+import { getCurrentProfile } from '@/lib/supabase/server';
 import { LoginButton } from './LoginButton';
 
 export default async function LoginPage({
@@ -7,6 +9,8 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
+  // ログイン済みならトップへ（トップがロールに合わせて振り分ける）
+  if (await getCurrentProfile()) redirect('/');
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col items-center justify-center gap-5 p-6 text-center">
       <div

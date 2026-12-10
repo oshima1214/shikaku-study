@@ -4,7 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from '@/components/ui/Icon';
 
-export type TabItem = { href: string; label: string; icon: IconName; activeIcon?: IconName; badge?: number };
+export type TabItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  activeIcon?: IconName;
+  badge?: number;
+  /** データまで丸ごと先読みする（押した瞬間に本物の画面を出す）。新しさが大事な画面には付けない */
+  prefetchAll?: boolean;
+};
 
 export function badgeLabel(n: number): string | null {
   if (!(n >= 1)) return null;
@@ -30,6 +38,7 @@ export function TabBar({ items }: { items: TabItem[] }) {
             <li key={item.href} className="flex-1">
               <Link
                 href={item.href}
+                prefetch={item.prefetchAll ? true : undefined}
                 aria-current={active ? 'page' : undefined}
                 className={`press flex h-full flex-col items-center justify-start gap-0.5 pt-2 text-[11px] font-semibold ${
                   active ? 'text-accent' : 'text-secondary'
