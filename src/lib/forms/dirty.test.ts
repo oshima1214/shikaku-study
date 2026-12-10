@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guardedHref, isSameValues } from './dirty';
+import { guardedHref, isSameValues, withDirtyKey } from './dirty';
 
 describe('isSameValues', () => {
   const base = { a: true, t: '20:00', n: 2, m: '文面' };
@@ -32,5 +32,18 @@ describe('guardedHref', () => {
     expect(guardedHref({ ...click, button: 1, href: 'https://app.example/progress', target: '', download: false }, here)).toBeNull();
     expect(guardedHref({ ...click, defaultPrevented: true, href: 'https://app.example/progress', target: '', download: false }, here)).toBeNull();
     expect(guardedHref({ ...click, href: '', target: '', download: false }, here)).toBeNull();
+  });
+});
+
+describe('withDirtyKey', () => {
+  it('変更ありを足し、なしで消す。変わらないときは同じ Set を返す', () => {
+    const empty = new Set<string>();
+    const a = withDirtyKey(empty, 'name', true);
+    expect([...a]).toEqual(['name']);
+    expect(withDirtyKey(a, 'name', true)).toBe(a);
+    const b = withDirtyKey(a, 'goal', true);
+    expect([...b].sort()).toEqual(['goal', 'name']);
+    expect([...withDirtyKey(b, 'name', false)]).toEqual(['goal']);
+    expect(withDirtyKey(empty, 'x', false)).toBe(empty);
   });
 });

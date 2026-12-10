@@ -38,3 +38,12 @@ export function guardedHref(click: LinkClick, currentUrl: string): string | null
   if (to.pathname === from.pathname && to.search === from.search) return null;
   return `${to.pathname}${to.search}${to.hash}`;
 }
+
+/** 保存していない変更があるフォームの集まりを更新する。変わらないときは同じ Set を返す */
+export function withDirtyKey(prev: ReadonlySet<string>, key: string, dirty: boolean): ReadonlySet<string> {
+  if (prev.has(key) === dirty) return prev;
+  const next = new Set(prev);
+  if (dirty) next.add(key);
+  else next.delete(key);
+  return next;
+}

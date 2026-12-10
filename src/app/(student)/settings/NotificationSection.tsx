@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { useToast } from '@/components/ui/Toast';
-import { useUnsavedChangesGuard } from '@/components/useUnsavedChangesGuard';
+import { UnsavedNotice, useReportUnsaved } from '@/components/unsaved/UnsavedChanges';
 import { isSameValues } from '@/lib/forms/dirty';
 import { detectInstallState } from '@/lib/pwa/detect';
 import { IOS_ADD_TO_HOME_STEPS, type InstallState } from '@/lib/pwa/install';
@@ -101,7 +101,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
   // 最後に保存した値。今の入力と違えば「保存していない変更がある」
   const [saved, setSaved] = useState(initial);
   const dirty = !isSameValues(form, saved);
-  const guard = useUnsavedChangesGuard(dirty);
+  useReportUnsaved('notification', dirty);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   const toast = useToast();
@@ -299,18 +299,12 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
             />
             <p className="text-[13px] text-secondary">この通知は、毎日の通知と同じ時刻に届きます</p>
           </div>
-          {dirty && (
-            <p role="status" className="flex items-center gap-2 rounded-field bg-teacher-soft px-3 py-2 text-[13px] font-semibold text-teacher-text">
-              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-teacher-text" />
-              保存していない変更があります
-            </p>
-          )}
+          <UnsavedNotice show={dirty} />
           <Err message={saveError} />
           <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
         </form>
       </ListGroup>
       {toast.node}
-      {guard}
     </>
   );
 }

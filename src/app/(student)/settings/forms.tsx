@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
+import { UnsavedNotice, useReportUnsaved } from '@/components/unsaved/UnsavedChanges';
 import { useToast } from '@/components/ui/Toast';
 import { goalOptions } from '@/lib/goal';
 import {
@@ -48,6 +49,9 @@ function Err({ message }: { message?: string }) {
 
 export function DisplayNameForm({ initial }: { initial: string }) {
   const [name, setName] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const dirty = name !== saved;
+  useReportUnsaved('display-name', dirty);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   const toast = useToast();
@@ -60,7 +64,13 @@ export function DisplayNameForm({ initial }: { initial: string }) {
     try {
       const r = await call(() => updateDisplayName({}, formOf({ display_name: name })), '保存できませんでした。もう一度お試しください');
       if (r.error) setError(r.error);
-      else toast.show('表示名を保存しました');
+      else {
+        // サーバーは前後の空白を除いて保存するので、手元も同じ形にそろえる
+        const stored = name.trim();
+        setName(stored);
+        setSaved(stored);
+        toast.show('表示名を保存しました');
+      }
     } finally {
       setPending(false);
     }
@@ -71,8 +81,9 @@ export function DisplayNameForm({ initial }: { initial: string }) {
       <ListGroup title="プロフィール">
         <form onSubmit={submit} className="flex flex-col gap-3 p-4">
           <TextField label="表示名" value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} />
+          <UnsavedNotice show={dirty} />
           <Err message={error} />
-          <Button type="submit" disabled={pending} className="w-full">変更</Button>
+          <Button type="submit" disabled={pending || !dirty} className="w-full">変更</Button>
         </form>
       </ListGroup>
       {toast.node}
@@ -87,6 +98,9 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
     ? initial
     : options.reduce((a, b) => (Math.abs(b.value - initial) < Math.abs(a.value - initial) ? b : a)).value;
   const [value, setValue] = useState(String(start));
+  const [saved, setSaved] = useState(String(start));
+  const dirty = value !== saved;
+  useReportUnsaved('weekly-goal', dirty);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   const toast = useToast();
@@ -99,7 +113,10 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
     try {
       const r = await call(() => updateWeeklyGoal({}, formOf({ weekly_goal_minutes: value })), '目標を保存できませんでした');
       if (r.error) setError(r.error);
-      else toast.show('週の目標を保存しました');
+      else {
+        setSaved(value);
+        toast.show('週の目標を保存しました');
+      }
     } finally {
       setPending(false);
     }
@@ -117,8 +134,9 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
             ))}
           </select>
         </div>
+        <UnsavedNotice show={dirty} />
         <Err message={error} />
-        <Button type="submit" disabled={pending} className="w-full">保存</Button>
+        <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
       </form>
     </ListGroup>
     {toast.node}

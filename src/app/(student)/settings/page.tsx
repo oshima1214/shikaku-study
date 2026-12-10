@@ -1,3 +1,4 @@
+import { UnsavedChangesProvider } from '@/components/unsaved/UnsavedChanges';
 import { redirect } from 'next/navigation';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { LargeTitle } from '@/components/ui/LargeTitle';
@@ -48,6 +49,7 @@ export default async function SettingsPage() {
     : DEFAULT_NOTIFICATION_SETTINGS;
 
   return (
+    <UnsavedChangesProvider>
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <LargeTitle title="設定" />
       <DisplayNameForm initial={profile.display_name} />
@@ -67,5 +69,6 @@ export default async function SettingsPage() {
         <DeleteAccountButton />
       </ListGroup>
     </main>
+    </UnsavedChangesProvider>
   );
 }
