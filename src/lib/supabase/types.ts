@@ -325,6 +325,10 @@ export type Database = {
         }[];
       };
       get_student_goal: { Args: { p_student: string }; Returns: number };
+      advance_cert_units: {
+        Args: { p_cert: string; p_ids: string[]; p_status: number };
+        Returns: number;
+      };
       insert_cert_units: {
         Args: { p_cert: string; p_units: { section: string | null; title: string }[]; p_only_if_empty: boolean };
         Returns: number;

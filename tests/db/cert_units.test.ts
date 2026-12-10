@@ -150,8 +150,9 @@ describe('cert_units', () => {
     const s = await makeStudent();
     const cert = await addCert(s);
     const u = await addUnit(s, cert);
-    await sql(`update cert_units set updated_at = now() - interval '1 day' where id=$1`, [u]);
     const before = (await sql('select updated_at from cert_units where id=$1', [u])).rows[0].updated_at as Date;
+    // 同じミリ秒にならないように少し待つ（updated_at はトリガーが now() で上書きするので、直接戻せない）
+    await sql('select pg_sleep(0.02)');
     await asUser(s, (c) => c.query('update cert_units set status=2 where id=$1', [u]));
     const after = (await sql('select updated_at from cert_units where id=$1', [u])).rows[0].updated_at as Date;
     expect(after.getTime()).toBeGreaterThan(before.getTime());
@@ -175,5 +176,49 @@ describe('cert_units', () => {
     expect((await unitsOf(full)).length).toBe(200);
     // 資格を変えない更新は、満杯でもできる
     await asUser(s, (c) => c.query(`update cert_units set status=3 where certification_id=$1`, [full]));
+  });
+});
+
+describe('advance_cert_units', () => {
+  const advance = (who: string, cert: string, ids: string[], status: number) =>
+    asUser(who, async (c) =>
+      (await c.query('select advance_cert_units($1, $2::uuid[], $3::smallint) as n', [cert, ids, status])).rows[0].n as number);
+  const statusOf = async (id: string) => (await sql('select status from cert_units where id=$1', [id])).rows[0].status as number;
+
+  it('選んだ単元を進め、今より下げない', async () => {
+    const s = await makeStudent();
+    const cert = await addCert(s);
+    const a = await addUnit(s, cert, 'a');
+    const b = await addUnit(s, cert, 'b');
+    const c = await addUnit(s, cert, 'c');
+    await asUser(s, (q) => q.query('update cert_units set status=1 where id=$1', [b]));
+    await asUser(s, (q) => q.query('update cert_units set status=3 where id=$1', [c]));
+    expect(await advance(s, cert, [a, b, c], 2)).toBe(2);
+    expect([await statusOf(a), await statusOf(b), await statusOf(c)]).toEqual([2, 2, 3]);
+  });
+
+  it('ほかの資格・ほかの生徒の単元 id を混ぜても、それらは変わらない', async () => {
+    const s = await makeStudent();
+    const cert = await addCert(s);
+    const other = await addCert(s, '別');
+    const mine = await addUnit(s, cert, 'mine');
+    const otherCertUnit = await addUnit(s, other, 'other');
+    const b = await makeStudent('B');
+    const certB = await addCert(b);
+    const bUnit = await addUnit(b, certB, 'b');
+    expect(await advance(s, cert, [mine, otherCertUnit, bUnit], 3)).toBe(1);
+    expect(await statusOf(otherCertUnit)).toBe(0);
+    expect(await statusOf(bUnit)).toBe(0);
+    // ほかの生徒の資格を名指ししても変わらない
+    expect(await advance(s, certB, [bUnit], 3)).toBe(0);
+    expect(await statusOf(bUnit)).toBe(0);
+  });
+
+  it('状態 0 と 4 は断られる', async () => {
+    const s = await makeStudent();
+    const cert = await addCert(s);
+    const u = await addUnit(s, cert);
+    await expect(advance(s, cert, [u], 0)).rejects.toThrow('状態を選んでください');
+    await expect(advance(s, cert, [u], 4)).rejects.toThrow('状態を選んでください');
   });
 });
