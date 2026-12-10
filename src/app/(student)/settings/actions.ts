@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { findTemplate } from '@/lib/coverage/templates';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { validateCertification, validateWeeklyGoal } from '@/lib/validation';
+import { validateCertification, validatePetSettings, validateWeeklyGoal } from '@/lib/validation';
 
 export type SettingsState = { error?: string; ok?: boolean };
 
@@ -42,6 +42,19 @@ export async function updateWeeklyGoal(_prev: SettingsState, formData: FormData)
   const { error } = await supabase.from('profiles').update({ weekly_goal_minutes: v.value }).eq('id', user.id);
   if (error) return { error: '目標を保存できませんでした' };
   revalidatePath('/');
+  return done();
+}
+
+export async function updatePetSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase, user } = await requireUser();
+  const v = validatePetSettings({
+    pet_id: String(formData.get('pet_id') ?? ''),
+    pet_motion: String(formData.get('pet_motion') ?? ''),
+  });
+  if (!v.ok) return { error: v.error };
+  const { error } = await supabase.from('profiles').update(v.value).eq('id', user.id);
+  if (error) return { error: 'ペットを保存できませんでした' };
+  revalidatePath('/home');
   return done();
 }
 

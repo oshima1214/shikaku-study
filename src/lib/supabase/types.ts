@@ -392,4 +392,6 @@ export type Profile = {
   display_name: string;
   account_name: string;
   weekly_goal_minutes: number;
+  pet_id: string;
+  pet_motion: string;
 };

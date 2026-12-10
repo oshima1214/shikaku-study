@@ -9,6 +9,7 @@ import {
   ClassSection,
   DeleteAccountButton,
   DisplayNameForm,
+  PetForm,
   WeeklyGoalForm,
 } from './forms';
 import { NotificationSection } from './NotificationSection';
@@ -58,6 +59,7 @@ export default async function SettingsPage() {
     <main className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <LargeTitle title="設定" />
       <DisplayNameForm initial={profile.display_name} />
+      <PetForm initialPet={profile.pet_id} initialMotion={profile.pet_motion} />
       <WeeklyGoalForm initial={profile.weekly_goal_minutes} />
       <NotificationSection initial={notification} />
       <CertificationList

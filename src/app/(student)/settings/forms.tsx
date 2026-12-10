@@ -8,6 +8,7 @@ import { TextField } from '@/components/ui/TextField';
 import { UnsavedNotice, useReportUnsaved } from '@/components/unsaved/UnsavedChanges';
 import { useToast } from '@/components/ui/Toast';
 import { UNIT_TEMPLATES } from '@/lib/coverage/templates';
+import { findPet, PETS, type PetMotion } from '@/lib/pets';
 import { goalOptions } from '@/lib/goal';
 import {
   addCertification,
@@ -18,6 +19,7 @@ import {
   leaveClass,
   updateCertification,
   updateDisplayName,
+  updatePetSettings,
   updateWeeklyGoal,
   type SettingsState,
 } from './actions';
@@ -85,6 +87,91 @@ export function DisplayNameForm({ initial }: { initial: string }) {
           <UnsavedNotice show={dirty} />
           <Err message={error} />
           <Button type="submit" disabled={pending || !dirty} className="w-full">変更</Button>
+        </form>
+      </ListGroup>
+      {toast.node}
+    </>
+  );
+}
+
+const MOTION_OPTIONS: { value: PetMotion; label: string }[] = [
+  { value: 'smooth', label: 'なめらか' },
+  { value: 'two', label: 'カクカク' },
+];
+
+export function PetForm({ initialPet, initialMotion }: { initialPet: string; initialMotion: string }) {
+  const start = { pet: findPet(initialPet).id, motion: initialMotion === 'two' ? 'two' : 'smooth' };
+  const [pet, setPet] = useState(start.pet);
+  const [motion, setMotion] = useState(start.motion);
+  const [saved, setSaved] = useState(start);
+  const dirty = pet !== saved.pet || motion !== saved.motion;
+  useReportUnsaved('pet', dirty);
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const toast = useToast();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await call(() => updatePetSettings({}, formOf({ pet_id: pet, pet_motion: motion })), '保存できませんでした。もう一度お試しください');
+      if (r.error) setError(r.error);
+      else {
+        setSaved({ pet, motion });
+        toast.show('ペットを保存しました');
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <ListGroup title="ペット" footer="ホーム画面で、勉強中に動きます。">
+        <form onSubmit={submit} className="flex flex-col gap-4 p-4">
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="ペットを選ぶ">
+            {PETS.map((p) => {
+              const on = pet === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPet(p.id)}
+                  aria-pressed={on}
+                  aria-label={p.name}
+                  className={`press flex flex-col items-center rounded-field bg-ground py-1 ${on ? 'ring-2 ring-accent' : ''}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element -- ドット絵をぼかさず小さく出すだけ */}
+                  <img src={p.sleep} alt="" width={64} height={64} className="[image-rendering:pixelated]" />
+                  <span className="text-xs font-semibold text-secondary">{p.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-secondary">動き方</span>
+            <div className="flex gap-2">
+              {MOTION_OPTIONS.map((o) => {
+                const on = motion === o.value;
+                return (
+                  <button
+                    key={o.value}
+                    type="button"
+                    onClick={() => setMotion(o.value)}
+                    aria-pressed={on}
+                    className={`press min-h-11 flex-1 rounded-field px-3 text-[15px] font-semibold ${on ? 'bg-accent text-white' : 'bg-ground text-ink'}`}
+                  >
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <UnsavedNotice show={dirty} />
+          <Err message={error} />
+          <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
         </form>
       </ListGroup>
       {toast.node}
