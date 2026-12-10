@@ -6,7 +6,8 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { validateStudyLog, validateUnitAdvance } from '@/lib/validation';
 
 /** warning: 保存はできたが、一部（単元の状態など）を変えられなかったときの知らせ */
-export type ActionResult = { ok: true; warning?: string } | { ok: false; error: string };
+/** advanced: 記録と一緒に実際に進んだ単元の数（単元を選んだときだけ） */
+export type ActionResult = { ok: true; warning?: string; advanced?: number } | { ok: false; error: string };
 
 const SAVE_ERROR = '保存できませんでした。もう一度お試しください';
 
@@ -44,13 +45,14 @@ export async function saveStudyLog(formData: FormData): Promise<ActionResult> {
   if (error) return { ok: false, error: SAVE_ERROR };
   revalidatePath('/progress');
   if (advance.value) {
-    const { error: unitsError } = await supabase.rpc('advance_cert_units', {
+    const { data: advanced, error: unitsError } = await supabase.rpc('advance_cert_units', {
       p_cert: v.value.certification_id,
       p_ids: advance.value.ids,
       p_status: advance.value.status,
     });
     if (unitsError) return { ok: true, warning: '記録は保存しましたが、単元の状態を変えられませんでした' };
     revalidatePath(`/progress/units/${v.value.certification_id}`);
+    return { ok: true, advanced: advanced ?? 0 };
   }
   return { ok: true };
 }

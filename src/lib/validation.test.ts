@@ -194,15 +194,22 @@ describe('validateUnitAdvance', () => {
     expect(validateUnitAdvance({ unit_ids: ' , ', unit_status: '' })).toEqual({ ok: true, value: null });
   });
   it('カンマ区切りの id と状態。重複は1つにする', () => {
-    expect(validateUnitAdvance({ unit_ids: 'a,b,a', unit_status: '1' })).toEqual({ ok: true, value: { ids: ['a', 'b'], status: 1 } });
+    expect(validateUnitAdvance({ unit_ids: '11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222,11111111-1111-4111-8111-111111111111', unit_status: '1' })).toEqual({
+      ok: true,
+      value: { ids: ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'], status: 1 },
+    });
   });
   it('状態が 1〜3 でなければエラー', () => {
     for (const bad of ['0', '4', '', 'x']) {
-      expect(validateUnitAdvance({ unit_ids: 'a', unit_status: bad })).toEqual({ ok: false, error: 'どこまで進んだかを選んでください' });
+      expect(validateUnitAdvance({ unit_ids: '11111111-1111-4111-8111-111111111111', unit_status: bad })).toEqual({ ok: false, error: 'どこまで進んだかを選んでください' });
     }
   });
   it('201件はエラー', () => {
-    const ids = Array.from({ length: 201 }, (_, i) => `u${i}`).join(',');
+    const ids = Array.from({ length: 201 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`).join(',');
     expect(validateUnitAdvance({ unit_ids: ids, unit_status: '2' })).toEqual({ ok: false, error: '単元は200までです' });
+  });
+  it('id の形がおかしければエラー（記録を保存する前に断る）', () => {
+    expect(validateUnitAdvance({ unit_ids: 'abc', unit_status: '1' })).toEqual({ ok: false, error: '単元の選び方が正しくありません' });
+    expect(validateUnitAdvance({ unit_ids: '11111111-1111-4111-8111-111111111111,abc', unit_status: '1' })).toEqual({ ok: false, error: '単元の選び方が正しくありません' });
   });
 });

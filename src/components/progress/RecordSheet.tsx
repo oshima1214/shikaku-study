@@ -104,7 +104,9 @@ export function RecordSheet({
       onDone(r.warning);
       return;
     }
-    const advanced = showUnits && unitIds.length > 0 ? `（単元 ${unitIds.length}つを進めました）` : '';
+    // 実際に進んだ数で知らせる（もう先まで進んでいた単元は変わらない）
+    const advanced =
+      r.advanced === undefined ? '' : r.advanced > 0 ? `（単元 ${r.advanced}つを進めました）` : '（選んだ単元はもう先まで進んでいました）';
     onDone(editing ? '保存しました' : `${minutesNum}分 を記録しました${advanced}`);
   }
 

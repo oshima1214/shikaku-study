@@ -131,6 +131,8 @@ export function validateUnitStatus(input: string): UnitStatusResult {
   return { ok: true, value: Number(text) as 0 | 1 | 2 | 3 };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type UnitAdvanceResult =
   | { ok: true; value: { ids: string[]; status: 1 | 2 | 3 } | null }
   | { ok: false; error: string };
@@ -140,6 +142,7 @@ export function validateUnitAdvance(input: { unit_ids: string; unit_status: stri
   const ids = Array.from(new Set(input.unit_ids.split(',').map((s) => s.trim()).filter((s) => s !== '')));
   if (ids.length === 0) return { ok: true, value: null };
   if (ids.length > 200) return { ok: false, error: '単元は200までです' };
+  if (!ids.every((id) => UUID.test(id))) return { ok: false, error: '単元の選び方が正しくありません' };
   const text = input.unit_status.trim();
   if (!/^[1-3]$/.test(text)) return { ok: false, error: 'どこまで進んだかを選んでください' };
   return { ok: true, value: { ids, status: Number(text) as 1 | 2 | 3 } };
