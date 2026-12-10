@@ -30,6 +30,8 @@ export async function updateDisplayName(_prev: SettingsState, formData: FormData
   if ([...name].length > 50) return { error: '表示名は50文字までです' };
   const { error } = await supabase.from('profiles').update({ display_name: name }).eq('id', user.id);
   if (error) return { error: error.message };
+  // 先生の画面の上の帯にも名前が出る
+  revalidatePath('/teacher', 'layout');
   return done();
 }
 
@@ -122,6 +124,15 @@ export async function leaveClass(): Promise<SettingsState> {
 
 export async function deleteAccount(): Promise<SettingsState> {
   const { supabase, user } = await requireUser();
+  // 先生: ほかに担当のいない、終了していないクラスがあれば消さない（生徒は空が返る）
+  const { data: sole, error: soleError } = await supabase.rpc('sole_open_classes');
+  if (soleError) return { error: 'アカウントを消せませんでした' };
+  if (sole && sole.length > 0) {
+    const names = sole.map((c) => `「${c.name}」`).join('');
+    return {
+      error: `${names}にはほかの先生がいません。先にクラスを終了するか、ほかの先生を追加してから消してください`,
+    };
+  }
   const admin = createAdminSupabase();
   // 送ったファイルの持ち主が残っていると、ユーザーを消せない
   const { error: releaseError } = await admin.rpc('release_storage_ownership', { p_user: user.id });

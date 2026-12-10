@@ -402,11 +402,13 @@ function LeaveClassButton() {
   );
 }
 
-export function DeleteAccountButton() {
+export function DeleteAccountButton({
+  confirmMessage = '記録・予定がすべて消え、元に戻せません。アカウントを消しますか？',
+}: { confirmMessage?: string } = {}) {
   return (
     <DangerRow
       label="アカウントを削除"
-      confirmMessage="記録・予定がすべて消え、元に戻せません。アカウントを消しますか？"
+      confirmMessage={confirmMessage}
       action={() => deleteAccount()}
       fallback="アカウントを消せませんでした"
     />

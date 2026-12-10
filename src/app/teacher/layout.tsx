@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SignOutButton } from '@/components/SignOutButton';
 import { TabBar, type TabItem } from '@/components/TabBar';
+import { Icon } from '@/components/ui/Icon';
 import { teacherAreaRedirect } from '@/lib/auth/routing';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 
@@ -25,7 +26,16 @@ export default async function TeacherLayout({ children }: { children: React.Reac
         <Link href="/teacher" className="truncate text-[13px] font-semibold text-secondary">
           {profile.display_name}（先生）
         </Link>
-        <SignOutButton />
+        <div className="flex shrink-0 gap-2">
+          <Link
+            href="/teacher/settings"
+            aria-label="設定"
+            className="press flex size-11 items-center justify-center rounded-full bg-white text-secondary shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+          >
+            <Icon name="settings" size={20} />
+          </Link>
+          <SignOutButton />
+        </div>
       </header>
       {children}
       <TabBar items={tabs} />

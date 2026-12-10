@@ -65,8 +65,9 @@ npx supabase db push
 8. 同じように、`supabase/migrations/0006_notifications.sql` を貼り付けて実行します（通知で使う表です）。
 9. 同じように、`supabase/migrations/0007_cert_units.sql` を貼り付けて実行します（出題範囲の単元で使う表です）。
 10. 同じように、`supabase/migrations/0008_advance_cert_units.sql` を貼り付けて実行します（記録と一緒に単元を進める関数です）。
+11. 同じように、`supabase/migrations/0009_teacher_delete.sql` を貼り付けて実行します（先生のアカウントを消せるようにします）。
 
-ファイル名の番号の小さい順（0001 → 0008 の順）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0009 の順）に実行してください。順番を間違えるとエラーになります。
 
 #### チャットの設定を確かめる
 

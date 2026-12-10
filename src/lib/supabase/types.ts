@@ -39,7 +39,7 @@ export type Database = {
           name: string;
           student_code: string;
           teacher_code: string;
-          created_by: string;
+          created_by: string | null;
           closed_at: string | null;
           created_at: string;
         };
@@ -48,7 +48,7 @@ export type Database = {
           name: string;
           student_code: string;
           teacher_code: string;
-          created_by: string;
+          created_by?: string | null;
           closed_at?: string | null;
           created_at?: string;
         };
@@ -57,7 +57,7 @@ export type Database = {
           name?: string;
           student_code?: string;
           teacher_code?: string;
-          created_by?: string;
+          created_by?: string | null;
           closed_at?: string | null;
           created_at?: string;
         };
@@ -325,6 +325,7 @@ export type Database = {
         }[];
       };
       get_student_goal: { Args: { p_student: string }; Returns: number };
+      sole_open_classes: { Args: Record<string, never>; Returns: { id: string; name: string }[] };
       advance_cert_units: {
         Args: { p_cert: string; p_ids: string[]; p_status: number };
         Returns: number;
