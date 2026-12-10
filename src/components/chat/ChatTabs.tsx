@@ -8,7 +8,7 @@ const TABS = [
 /** 生徒のチャット画面の上に出す「クラス / AI に相談」の切り替え（見た目は SegmentedControl、中身はリンク） */
 export function ChatTabs({ active }: { active: 'class' | 'ai' }) {
   return (
-    <nav aria-label="チャットの切り替え" className="border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2 backdrop-blur-xl backdrop-saturate-150">
+    <nav aria-label="チャットの切り替え" className="collapse-with-keyboard border-b-[0.5px] border-black/10 bg-white/80 px-4 py-2 backdrop-blur-xl backdrop-saturate-150">
       <div className="grid grid-cols-2 rounded-[9px] bg-[#7676801f] p-0.5">
         {TABS.map((t) => {
           const on = t.key === active;

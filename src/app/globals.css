@@ -201,6 +201,16 @@ html.chat-lock .app-header {
 :root[data-keyboard='open'] .hide-with-keyboard {
   visibility: hidden;
 }
+/* キーボードが出ている間は、チャットの欄を広く使うため、上の帯とクラス／AI の切り替えをたたむ */
+:root[data-keyboard='open'] .collapse-with-keyboard {
+  display: none;
+}
+html.chat-lock[data-keyboard='open'] {
+  --app-header-h: 0px;
+}
+html.chat-lock[data-keyboard='open'] .app-header {
+  display: none;
+}
 /* チャット画面では、ページ全体はスクロールさせない（中の一覧だけがスクロールする） */
 html.chat-lock,
 html.chat-lock body {
