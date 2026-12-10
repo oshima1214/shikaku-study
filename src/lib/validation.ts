@@ -1,3 +1,4 @@
+import { PETS } from './pets';
 export type CertificationInput = { name: string; exam_date: string };
 
 export type CertificationResult =
@@ -146,4 +147,16 @@ export function validateUnitAdvance(input: { unit_ids: string; unit_status: stri
   const text = input.unit_status.trim();
   if (!/^[1-3]$/.test(text)) return { ok: false, error: 'どこまで進んだかを選んでください' };
   return { ok: true, value: { ids, status: Number(text) as 1 | 2 | 3 } };
+}
+
+export type PetSettingsResult =
+  | { ok: true; value: { pet_id: string; pet_motion: 'smooth' | 'two' } }
+  | { ok: false; error: string };
+
+export function validatePetSettings(input: { pet_id: string; pet_motion: string }): PetSettingsResult {
+  const pet_id = input.pet_id.trim();
+  if (!PETS.some((p) => p.id === pet_id)) return { ok: false, error: 'ペットを選んでください' };
+  const motion = input.pet_motion.trim();
+  if (motion !== 'smooth' && motion !== 'two') return { ok: false, error: '動き方を選んでください' };
+  return { ok: true, value: { pet_id, pet_motion: motion } };
 }

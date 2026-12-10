@@ -1,0 +1,5 @@
+This pack - Pet Cats Pack Asset Pack is Creative Commons Zero (CC-0).
+Can be used in commercial and non-commercial projects.
+
+Pet Cats Pack by LuizMelo (https://luizmelo.itch.io/pet-cat-pack)
+使っているのは各猫の Walk（walk.png）と Sleeping1（sleep.png）だけ。

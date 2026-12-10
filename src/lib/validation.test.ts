@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   validateCertification,
   validateClassName,
+  validatePetSettings,
   validatePlanItem,
   validateStudyLog,
   validateUnit,
@@ -211,5 +212,13 @@ describe('validateUnitAdvance', () => {
   it('id の形がおかしければエラー（記録を保存する前に断る）', () => {
     expect(validateUnitAdvance({ unit_ids: 'abc', unit_status: '1' })).toEqual({ ok: false, error: '単元の選び方が正しくありません' });
     expect(validateUnitAdvance({ unit_ids: '11111111-1111-4111-8111-111111111111,abc', unit_status: '1' })).toEqual({ ok: false, error: '単元の選び方が正しくありません' });
+  });
+});
+
+describe('validatePetSettings', () => {
+  it('知っているペットと動き方だけ通る', () => {
+    expect(validatePetSettings({ pet_id: 'cat-2', pet_motion: 'two' })).toEqual({ ok: true, value: { pet_id: 'cat-2', pet_motion: 'two' } });
+    expect(validatePetSettings({ pet_id: 'dog-1', pet_motion: 'smooth' })).toEqual({ ok: false, error: 'ペットを選んでください' });
+    expect(validatePetSettings({ pet_id: 'cat-1', pet_motion: 'fast' })).toEqual({ ok: false, error: '動き方を選んでください' });
   });
 });
