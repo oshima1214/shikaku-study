@@ -20,6 +20,7 @@ import {
   updateCertification,
   updateDisplayName,
   updatePetSettings,
+  updateShareStudyTime,
   updateWeeklyGoal,
   type SettingsState,
 } from './actions';
@@ -87,6 +88,58 @@ export function DisplayNameForm({ initial }: { initial: string }) {
           <UnsavedNotice show={dirty} />
           <Err message={error} />
           <Button type="submit" disabled={pending || !dirty} className="w-full">変更</Button>
+        </form>
+      </ListGroup>
+      {toast.node}
+    </>
+  );
+}
+
+export function ShareStudyTimeForm({ initial }: { initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const dirty = on !== saved;
+  useReportUnsaved('share-study-time', dirty);
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const toast = useToast();
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await call(() => updateShareStudyTime({}, formOf({ share: on ? '1' : '0' })), '保存できませんでした。もう一度お試しください');
+      if (r.error) setError(r.error);
+      else {
+        setSaved(on);
+        toast.show(on ? 'みんなの記録に公開しました' : '公開をやめました');
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <ListGroup
+        title="みんなの記録"
+        footer="公開すると、同じクラスの人に表示名と今週の勉強時間が見えます。資格名やメモは見えません。"
+      >
+        <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+          <label className="flex min-h-11 items-center justify-between gap-3">
+            <span className="text-base">自分の勉強時間を公開する</span>
+            <input
+              type="checkbox"
+              checked={on}
+              onChange={(e) => setOn(e.target.checked)}
+              className="size-6 shrink-0 accent-[var(--color-accent)]"
+            />
+          </label>
+          <UnsavedNotice show={dirty} />
+          <Err message={error} />
+          <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
         </form>
       </ListGroup>
       {toast.node}

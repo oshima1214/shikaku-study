@@ -40,7 +40,7 @@ export function TabBar({ items }: { items: TabItem[] }) {
                 href={item.href}
                 prefetch={item.prefetchAll ? true : undefined}
                 aria-current={active ? 'page' : undefined}
-                className={`press flex h-full flex-col items-center justify-start gap-0.5 pt-2 text-[11px] font-semibold ${
+                className={`press flex h-full flex-col items-center justify-start gap-0.5 pt-2 text-[11px] font-semibold whitespace-nowrap ${
                   active ? 'text-accent' : 'text-secondary'
                 }`}
               >

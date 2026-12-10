@@ -10,6 +10,7 @@ import {
   DeleteAccountButton,
   DisplayNameForm,
   PetForm,
+  ShareStudyTimeForm,
   WeeklyGoalForm,
 } from './forms';
 import { NotificationSection } from './NotificationSection';
@@ -71,6 +72,7 @@ export default async function SettingsPage() {
         }))}
       />
       <ClassSection joined={joined} className={className} />
+      <ShareStudyTimeForm initial={profile.share_study_time} />
       <ListGroup title="アカウント">
         <SignOutButton variant="row" />
         <DeleteAccountButton />

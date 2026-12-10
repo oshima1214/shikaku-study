@@ -1,0 +1,48 @@
+// みんなの記録（class_week_ranking の結果）を画面で使う形にする
+
+export type RankingEntry = { rank: number; name: string; minutes: number; isMe: boolean };
+export type RankingView = {
+  joined: boolean;
+  weekStart: string;
+  weekEnd: string;
+  entries: RankingEntry[];
+  hiddenCount: number;
+  myMinutes: number;
+};
+
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/** 形がおかしければ null（画面では「読み込めませんでした」にする） */
+export function parseRanking(data: unknown): RankingView | null {
+  if (typeof data !== 'object' || data === null) return null;
+  const o = data as Record<string, unknown>;
+  if (typeof o.joined !== 'boolean' || !isDay(o.week_start) || !isDay(o.week_end)) return null;
+  if (!Array.isArray(o.entries) || !isCount(o.hidden_count) || !isCount(o.my_minutes)) return null;
+  const entries: RankingEntry[] = [];
+  for (const e of o.entries) {
+    if (typeof e !== 'object' || e === null) return null;
+    const r = e as Record<string, unknown>;
+    if (!isCount(r.rank) || typeof r.display_name !== 'string' || !isCount(r.minutes) || typeof r.is_me !== 'boolean') {
+      return null;
+    }
+    entries.push({ rank: r.rank, name: r.display_name, minutes: r.minutes, isMe: r.is_me });
+  }
+  return {
+    joined: o.joined,
+    weekStart: o.week_start,
+    weekEnd: o.week_end,
+    entries,
+    hiddenCount: o.hidden_count,
+    myMinutes: o.my_minutes,
+  };
+}
+
+/** '2026-12-07', '2026-12-13' → '12/7〜12/13' */
+export function weekLabel(start: string, end: string): string {
+  const md = (d: string) => {
+    const [, m, day] = d.split('-').map(Number);
+    return `${m}/${day}`;
+  };
+  return `${md(start)}〜${md(end)}`;
+}

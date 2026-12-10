@@ -58,6 +58,16 @@ export async function updatePetSettings(_prev: SettingsState, formData: FormData
   return done();
 }
 
+export async function updateShareStudyTime(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
+  const { supabase, user } = await requireUser();
+  const v = String(formData.get('share') ?? '');
+  if (v !== '1' && v !== '0') return { error: '公開するかどうかを選んでください' };
+  const { error } = await supabase.from('profiles').update({ share_study_time: v === '1' }).eq('id', user.id);
+  if (error) return { error: '保存できませんでした' };
+  revalidatePath('/ranking');
+  return done();
+}
+
 function readCertification(formData: FormData) {
   return validateCertification({
     name: String(formData.get('name') ?? ''),

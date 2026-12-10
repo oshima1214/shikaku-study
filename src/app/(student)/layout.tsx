@@ -23,6 +23,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
     { href: '/progress', label: '進捗', icon: 'rings', prefetchAll: true },
     { href: '/schedule', label: '予定', icon: 'calendar', prefetchAll: true },
     { href: '/chat', label: 'チャット', icon: 'chat', activeIcon: 'chatFill', badge: unread ?? 0 },
+    { href: '/ranking', label: 'みんなの記録', icon: 'people' },
   ];
   return (
     <div className="mx-auto min-h-screen max-w-xl pb-[120px]">
