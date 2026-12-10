@@ -156,4 +156,24 @@ describe('cert_units', () => {
     const after = (await sql('select updated_at from cert_units where id=$1', [u])).rows[0].updated_at as Date;
     expect(after.getTime()).toBeGreaterThan(before.getTime());
   });
+  it('ほかの生徒の資格（単元200件）に入れようとしても、件数は分からず権限で断られる', async () => {
+    const a = await makeStudent('A');
+    const b = await makeStudent('B');
+    const certA = await addCert(a);
+    await insertUnits(a, certA, Array.from({ length: 200 }, (_, i) => ({ section: null, title: `u${i}` })), false);
+    await expect(addUnit(b, certA)).rejects.toThrow('row-level security');
+  });
+
+  it('単元を別の資格へ移しても 200 件を超えられない', async () => {
+    const s = await makeStudent();
+    const full = await addCert(s, '満杯');
+    const other = await addCert(s, '別');
+    await insertUnits(s, full, Array.from({ length: 200 }, (_, i) => ({ section: null, title: `u${i}` })), false);
+    const u = await addUnit(s, other);
+    await expect(asUser(s, (c) => c.query('update cert_units set certification_id=$1 where id=$2', [full, u])))
+      .rejects.toThrow('単元は1つの資格に200までです');
+    expect((await unitsOf(full)).length).toBe(200);
+    // 資格を変えない更新は、満杯でもできる
+    await asUser(s, (c) => c.query(`update cert_units set status=3 where certification_id=$1`, [full]));
+  });
 });

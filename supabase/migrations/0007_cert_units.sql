@@ -33,14 +33,23 @@ create policy cert_units_update on public.cert_units for update to authenticated
 create policy cert_units_delete on public.cert_units for delete to authenticated
   using (student_id = auth.uid());
 
--- 1つの資格につき 200 まで。資格の行をロックしてから数えるので、同時の追加でも超えない。
--- 資格が見えない（ほかの人の資格）ときは数えずに通し、RLS の with check に断らせる。
+-- 1つの資格につき 200 まで。追加のときと、単元を別の資格へ移すときに数える。
+-- 資格の行をロックしてから数えるので、同時の追加でも超えない。
+-- 数えるのは本人の資格だけ。ほかの人の資格なら何もせずに通し、RLS の with check に断らせる
+-- （件数を答えたり、ほかの人の行をロックしたりしないため）。
 create function public.cert_units_check_limit() returns trigger
 language plpgsql security definer set search_path = public
 as $$
 declare n int;
 begin
-  perform 1 from public.certifications c where c.id = new.certification_id for update;
+  if tg_op = 'UPDATE' and new.certification_id = old.certification_id then
+    return new;
+  end if;
+  perform 1 from public.certifications c
+    where c.id = new.certification_id and c.student_id = auth.uid() for update;
+  if not found then
+    return new;
+  end if;
   select count(*) into n from public.cert_units u where u.certification_id = new.certification_id;
   if n >= 200 then
     raise exception '単元は1つの資格に200までです';
@@ -48,7 +57,7 @@ begin
   return new;
 end $$;
 revoke all on function public.cert_units_check_limit() from public, anon, authenticated;
-create trigger cert_units_limit before insert on public.cert_units
+create trigger cert_units_limit before insert or update of certification_id on public.cert_units
   for each row execute function public.cert_units_check_limit();
 
 create function public.cert_units_touch() returns trigger
