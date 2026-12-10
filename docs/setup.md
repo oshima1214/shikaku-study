@@ -63,8 +63,9 @@ npx supabase db push
 6. 同じように、`supabase/migrations/0004_weekly_goal.sql` を貼り付けて実行します。
 7. 同じように、`supabase/migrations/0005_ai.sql` を貼り付けて実行します（AI 相談で使う表です）。
 8. 同じように、`supabase/migrations/0006_notifications.sql` を貼り付けて実行します（通知で使う表です）。
+9. 同じように、`supabase/migrations/0007_cert_units.sql` を貼り付けて実行します（出題範囲の単元で使う表です）。
 
-ファイル名の番号の小さい順（0001 → 0006 の順）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0007 の順）に実行してください。順番を間違えるとエラーになります。
 
 #### チャットの設定を確かめる
 
