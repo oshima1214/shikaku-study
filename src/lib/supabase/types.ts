@@ -15,6 +15,7 @@ export type Database = {
           weekly_goal_minutes: number;
           pet_id: string;
           pet_motion: string;
+          share_study_time: boolean;
           created_at: string;
         };
         Insert: {
@@ -31,6 +32,9 @@ export type Database = {
           display_name?: string;
           account_name?: string;
           weekly_goal_minutes?: number;
+          pet_id?: string;
+          pet_motion?: string;
+          share_study_time?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -326,9 +330,11 @@ export type Database = {
           weekly_goal_minutes: number;
           pet_id: string;
           pet_motion: string;
+          share_study_time: boolean;
         }[];
       };
       get_student_goal: { Args: { p_student: string }; Returns: number };
+      class_week_ranking: { Args: Record<string, never>; Returns: unknown };
       sole_open_classes: { Args: Record<string, never>; Returns: { id: string; name: string }[] };
       advance_cert_units: {
         Args: { p_cert: string; p_ids: string[]; p_status: number };
@@ -394,4 +400,5 @@ export type Profile = {
   weekly_goal_minutes: number;
   pet_id: string;
   pet_motion: string;
+  share_study_time: boolean;
 };
