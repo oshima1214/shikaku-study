@@ -109,3 +109,24 @@ export function validateWeeklyGoal(input: string): WeeklyGoalResult {
   }
   return { ok: true, value: n };
 }
+
+export type UnitResult =
+  | { ok: true; value: { section: string | null; title: string } }
+  | { ok: false; error: string };
+
+export function validateUnit(input: { section: string; title: string }): UnitResult {
+  const title = input.title.trim();
+  if (title.length === 0) return { ok: false, error: '単元名を入れてください' };
+  if ([...title].length > 100) return { ok: false, error: '単元名は100文字までです' };
+  const sectionText = input.section.trim();
+  if ([...sectionText].length > 50) return { ok: false, error: '区分は50文字までです' };
+  return { ok: true, value: { section: sectionText === '' ? null : sectionText, title } };
+}
+
+export type UnitStatusResult = { ok: true; value: 0 | 1 | 2 | 3 } | { ok: false; error: string };
+
+export function validateUnitStatus(input: string): UnitStatusResult {
+  const text = input.trim();
+  if (!/^[0-3]$/.test(text)) return { ok: false, error: '状態を選んでください' };
+  return { ok: true, value: Number(text) as 0 | 1 | 2 | 3 };
+}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { validateCertification, validateClassName, validatePlanItem, validateStudyLog, validateWeeklyGoal } from './validation';
+import {
+  validateCertification,
+  validateClassName,
+  validatePlanItem,
+  validateStudyLog,
+  validateUnit,
+  validateUnitStatus,
+  validateWeeklyGoal,
+} from './validation';
 
 describe('validateCertification', () => {
   it('正常: 前後の空白を除く', () => {
@@ -153,5 +161,28 @@ describe('validateWeeklyGoal', () => {
     expect(validateWeeklyGoal('3001')).toEqual(msg);
     expect(validateWeeklyGoal('')).toEqual(msg);
     expect(validateWeeklyGoal('60.5')).toEqual(msg);
+  });
+});
+
+describe('validateUnit', () => {
+  it('前後の空白を除き、区分が空なら null', () => {
+    expect(validateUnit({ section: '  ', title: ' 基礎理論 ' })).toEqual({ ok: true, value: { section: null, title: '基礎理論' } });
+    expect(validateUnit({ section: ' 午前 ', title: 'DB' })).toEqual({ ok: true, value: { section: '午前', title: 'DB' } });
+  });
+  it('単元名が空・101文字、区分51文字はエラー', () => {
+    expect(validateUnit({ section: '', title: '' })).toEqual({ ok: false, error: '単元名を入れてください' });
+    expect(validateUnit({ section: '', title: 'あ'.repeat(101) })).toEqual({ ok: false, error: '単元名は100文字までです' });
+    expect(validateUnit({ section: 'あ'.repeat(51), title: 'x' })).toEqual({ ok: false, error: '区分は50文字までです' });
+    expect(validateUnit({ section: 'あ'.repeat(50), title: 'あ'.repeat(100) }).ok).toBe(true);
+  });
+});
+
+describe('validateUnitStatus', () => {
+  it('0〜3 の整数だけ通る', () => {
+    expect(validateUnitStatus('2')).toEqual({ ok: true, value: 2 });
+    expect(validateUnitStatus('0')).toEqual({ ok: true, value: 0 });
+    for (const bad of ['4', '-1', 'x', '', '1.5']) {
+      expect(validateUnitStatus(bad)).toEqual({ ok: false, error: '状態を選んでください' });
+    }
   });
 });
