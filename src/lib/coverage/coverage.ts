@@ -21,9 +21,11 @@ export function computeCoverage(units: Pick<CertUnit, 'status'>[]): Coverage | n
 }
 
 /** position 順に並べ、区分ごとにまとめる。区分なしの組が先頭、ほかは最初に出てきた順 */
-export function groupUnitsBySection(units: CertUnit[]): { section: string | null; units: CertUnit[] }[] {
+export function groupUnitsBySection<T extends Pick<CertUnit, 'section' | 'position'>>(
+  units: T[],
+): { section: string | null; units: T[] }[] {
   const sorted = units.slice().sort((a, b) => a.position - b.position);
-  const groups = new Map<string | null, CertUnit[]>();
+  const groups = new Map<string | null, T[]>();
   for (const u of sorted) {
     const list = groups.get(u.section);
     if (list) list.push(u);

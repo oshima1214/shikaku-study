@@ -176,6 +176,19 @@ describe('buildProgressView の達成率', () => {
     expect(v.certs.find((c) => c.id === 'a')?.coverage).toEqual({ percent: 67, done: 2, total: 3 });
     expect(v.certs.find((c) => c.id === 'b')?.coverage).toEqual({ percent: 33, done: 0, total: 1 });
   });
+  it('certs[].units にはその資格の単元だけが position 順で入る', () => {
+    const v = buildProgressView(
+      [cert({ id: 'a' }), cert({ id: 'b' })],
+      [],
+      [],
+      [unit('a', 2, 5), unit('b', 0, 0), unit('a', 0, 1)],
+      today,
+    );
+    expect(v.certs.find((c) => c.id === 'a')?.units).toEqual([
+      { id: 'a-1', section: null, title: 't', status: 0, position: 1 },
+      { id: 'a-5', section: null, title: 't', status: 2, position: 5 },
+    ]);
+  });
 });
 
 describe('buildScheduleView', () => {

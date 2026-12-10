@@ -284,7 +284,7 @@ export function ProgressView({
               key={sheet.key}
               open={sheetOpen}
               onClose={() => setSheetOpen(false)}
-              certs={model.certs.map((c) => ({ id: c.id, name: c.name }))}
+              certs={model.certs.map((c) => ({ id: c.id, name: c.name, units: c.units }))}
               initial={sheet.initial}
               onDone={(message) => {
                 setSheetOpen(false);

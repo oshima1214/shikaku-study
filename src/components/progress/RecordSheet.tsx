@@ -3,9 +3,12 @@
 import { useState } from 'react';
 import { deleteStudyLog, saveStudyLog } from '@/app/(student)/progress/actions';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
+import { groupUnitsBySection, UNIT_STATUS_LABELS } from '@/lib/coverage/coverage';
 import { todayJST } from '@/lib/date';
+import { statusStyle } from '../coverage/status';
 
 const PRESETS = [15, 30, 60, 90];
 
@@ -18,6 +21,11 @@ export type LogInitial = {
   score: number | null;
   max_score: number | null;
 };
+
+export type RecordUnit = { id: string; section: string | null; title: string; status: number; position: number };
+export type RecordCert = { id: string; name: string; units: RecordUnit[] };
+
+const ADVANCE_OPTIONS = [1, 2, 3] as const;
 
 const fieldClass =
   'min-h-11 w-full rounded-field bg-ground px-3 text-base text-ink outline-none focus:ring-2 focus:ring-accent';
@@ -32,7 +40,7 @@ export function RecordSheet({
 }: {
   open: boolean;
   onClose: () => void;
-  certs: { id: string; name: string }[];
+  certs: RecordCert[];
   initial: LogInitial | null;
   onDone: (message: string) => void;
 }) {
@@ -44,8 +52,24 @@ export function RecordSheet({
   const [maxScore, setMaxScore] = useState(initial?.max_score == null ? '' : String(initial.max_score));
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  // 進んだ単元（新しい記録のときだけ）。初めはたたんでおく
+  const [unitsOpen, setUnitsOpen] = useState(false);
+  const [unitIds, setUnitIds] = useState<string[]>([]);
+  const [unitStatus, setUnitStatus] = useState<1 | 2 | 3>(1);
 
   const editing = initial !== null;
+  const certUnits = certs.find((c) => c.id === certId)?.units ?? [];
+  const showUnits = !editing && certUnits.length > 0;
+
+  function chooseCert(id: string) {
+    setCertId(id);
+    // 資格を変えたら、選んだ単元は空に戻す（ほかの資格の単元は使えない）
+    setUnitIds([]);
+  }
+
+  function toggleUnit(id: string) {
+    setUnitIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
   const minutesNum = /^\d+$/.test(minutes.trim()) ? Number(minutes.trim()) : 0;
 
   async function submit() {
@@ -60,6 +84,10 @@ export function RecordSheet({
     fd.set('memo', memo);
     fd.set('score', score);
     fd.set('max_score', maxScore);
+    if (showUnits && unitIds.length > 0) {
+      fd.set('unit_ids', unitIds.join(','));
+      fd.set('unit_status', String(unitStatus));
+    }
     let r: Awaited<ReturnType<typeof saveStudyLog>>;
     try {
       r = await saveStudyLog(fd);
@@ -72,7 +100,12 @@ export function RecordSheet({
       setError(r.error);
       return;
     }
-    onDone(editing ? '保存しました' : `${minutesNum}分 を記録しました`);
+    if (r.warning) {
+      onDone(r.warning);
+      return;
+    }
+    const advanced = showUnits && unitIds.length > 0 ? `（単元 ${unitIds.length}つを進めました）` : '';
+    onDone(editing ? '保存しました' : `${minutesNum}分 を記録しました${advanced}`);
   }
 
   async function remove() {
@@ -124,7 +157,7 @@ export function RecordSheet({
           ) : (
             <>
               <label htmlFor="rec-cert" className="text-[13px] font-semibold text-secondary">資格</label>
-              <select id="rec-cert" value={certId} onChange={(e) => setCertId(e.target.value)} className={fieldClass}>
+              <select id="rec-cert" value={certId} onChange={(e) => chooseCert(e.target.value)} className={fieldClass}>
                 <option value="">選んでください</option>
                 {certs.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -164,6 +197,73 @@ export function RecordSheet({
             onChange={(e) => setMinutes(e.target.value)}
           />
         </div>
+        {showUnits && (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => setUnitsOpen((v) => !v)}
+              aria-expanded={unitsOpen}
+              aria-controls="rec-units"
+              className="flex min-h-11 items-center justify-between gap-2 rounded-field bg-ground px-3 text-left text-[15px] font-semibold"
+            >
+              <span>
+                進んだ単元を選ぶ（任意）
+                {unitIds.length > 0 && <span className="ml-1 text-accent">{unitIds.length}つ</span>}
+              </span>
+              <Icon name="chevronRight" size={16} strokeWidth={2.5} className={`shrink-0 text-secondary transition-transform ${unitsOpen ? 'rotate-90' : ''}`} />
+            </button>
+            {unitsOpen && (
+              <div id="rec-units" className="flex flex-col gap-3">
+                <fieldset className="flex flex-col gap-1.5">
+                  <legend className="pb-1.5 text-[13px] font-semibold text-secondary">どこまで進んだ？</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {ADVANCE_OPTIONS.map((st) => {
+                      const on = unitStatus === st;
+                      return (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setUnitStatus(st)}
+                          aria-pressed={on}
+                          className={`press min-h-11 rounded-field px-3 text-[15px] font-semibold transition-colors ${
+                            on ? 'bg-accent text-white' : 'bg-ground text-ink'
+                          }`}
+                        >
+                          {UNIT_STATUS_LABELS[st]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-secondary">今より下がることはありません</p>
+                </fieldset>
+                <div className="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-field bg-ground p-2">
+                  {groupUnitsBySection(certUnits).map((g) => (
+                    <fieldset key={g.section === null ? '__none' : `s:${g.section}`} className="flex flex-col">
+                      {g.section !== null && (
+                        <legend className="px-2 pb-1 text-xs font-semibold text-secondary">{g.section}</legend>
+                      )}
+                      {g.units.map((u) => {
+                        const st = statusStyle(u.status);
+                        return (
+                          <label key={u.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-field px-2 py-1.5 active:bg-card">
+                            <input
+                              type="checkbox"
+                              checked={unitIds.includes(u.id)}
+                              onChange={() => toggleUnit(u.id)}
+                              className="size-5 shrink-0 accent-[var(--color-accent)]"
+                            />
+                            <span className="min-w-0 flex-1 break-words text-[15px]">{u.title}</span>
+                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${st.pill}`}>{st.label}</span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="rec-memo" className="text-[13px] font-semibold text-secondary">メモ（200文字まで）</label>
           <textarea

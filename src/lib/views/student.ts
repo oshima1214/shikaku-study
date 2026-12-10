@@ -27,6 +27,8 @@ export type ProgressViewModel = {
     recent: StudyLog[];
     /** 出題範囲の達成率。単元がなければ null。done は復習済みの数 */
     coverage: { percent: number; done: number; total: number } | null;
+    /** 記録の画面で選ぶための単元（position 順） */
+    units: { id: string; section: string | null; title: string; status: number; position: number }[];
   }[];
   endedCerts: { id: string; name: string; totalMinutes: number }[];
 };
@@ -90,6 +92,10 @@ export function buildProgressView(
         scores: scoreSeries(own),
         recent: own.slice().sort(compareLogsNewestFirst).slice(0, 5),
         coverage: coverageOf(units.filter((u) => u.certification_id === c.id)),
+        units: units
+          .filter((u) => u.certification_id === c.id)
+          .sort((a, b) => a.position - b.position)
+          .map((u) => ({ id: u.id, section: u.section, title: u.title, status: u.status, position: u.position })),
       };
     }),
     endedCerts: ended.map((c) => ({
