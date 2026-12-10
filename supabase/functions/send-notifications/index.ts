@@ -2,7 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 // アプリ側（package.json）と同じ web-push 4。4 は default export がないので名前空間で読む
 import * as webpush from 'npm:web-push@4';
-import { buildPayload } from '../_shared/payload.ts';
+import { buildPayload } from './payload.ts';
 
 type Due = { user_id: string; kind: 'daily' | 'idle'; body: string };
 type Sub = { id: string; endpoint: string; p256dh: string; auth: string };

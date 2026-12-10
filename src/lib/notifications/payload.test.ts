@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPayload } from '../../../supabase/functions/_shared/payload';
+import { buildPayload } from '../../../supabase/functions/send-notifications/payload';
 
 describe('buildPayload', () => {
   it('idle の通知を作る', () => {

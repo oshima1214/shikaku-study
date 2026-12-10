@@ -378,11 +378,23 @@ supabase functions deploy send-notifications --no-verify-jwt
 
 **管理画面に貼る方法**
 
-1. Supabase の「Edge Functions」を開き、新しい関数を `send-notifications` という名前で作ります。
-2. `supabase/functions/send-notifications/index.ts` の中身を貼ります。
-   `../_shared/payload.ts` を読み込んでいる部分があるので、`supabase/functions/_shared/payload.ts` の内容も同じ関数にファイルとして加えてください。
-   うまくいかないときは、CLI を使う方法をおすすめします。
-3. 「Verify JWT」（JWT の検証）はオフにします。
+関数は `index.ts`（本体）と `payload.ts`（通知の中身を作る部分）の2つのファイルでできています。管理画面では、1つの関数の中にこの2つのファイルを作ります。
+
+1. Supabase のプロジェクトを開き、左のメニューから「Edge Functions」を開きます。
+2. 「Deploy a new function」（または「Create a new function」）を押し、「Via Editor」（エディタで作る）を選びます。
+3. 関数の名前の欄に `send-notifications` と入れます（ハイフンも含めて、このとおりに入れてください）。
+4. エディタに最初から入っている `index.ts` の中身を全部消し、GitHub の次のファイルの中身を貼り付けます。
+   - `supabase/functions/send-notifications/index.ts`
+   - GitHub でファイルを開き、右上の「Raw」またはコピーのボタンで中身をコピーできます。
+5. エディタのファイル一覧の「＋」（または「Add file」）で新しいファイルを作り、名前を `payload.ts` にします。そこに次のファイルの中身を貼り付けます。
+   - `supabase/functions/send-notifications/payload.ts`
+   - ファイル名は `index.ts` と同じ階層に、`payload.ts` のとおりに付けてください（`index.ts` の中の `./payload.ts` がこのファイルを読み込みます）。
+6. 「Deploy function」（または「Deploy」）を押します。
+7. 置き終わったら、関数の「Details」（または「Settings」）を開き、「Verify JWT」（または「Enforce JWT verification」）を**オフ**にして保存します。
+   - この関数はログインではなく `CRON_SECRET` の合言葉で守っているため、JWT の検証はいりません。オンのままだと、定期実行からの呼び出しが断られます。
+8. 関数の画面に出ている URL（`https://<project-ref>.supabase.co/functions/v1/send-notifications` の形）を控えておきます。8-6 で使います。
+
+※ 画面の文言は変わることがあります。似た名前のボタンを選んでください。エディタで「ファイルを足す」ボタンが見つからないときは、上の CLI の方法を使ってください。
 
 ### 8-5. 関数の秘密の値を入れる
 
