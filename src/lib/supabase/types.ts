@@ -171,6 +171,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      cert_units: {
+        Row: {
+          id: string;
+          student_id: string;
+          certification_id: string;
+          section: string | null;
+          title: string;
+          status: number;
+          position: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id?: string;
+          certification_id: string;
+          section?: string | null;
+          title: string;
+          status?: number;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          certification_id?: string;
+          section?: string | null;
+          title?: string;
+          status?: number;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       chat_messages: {
         Row: {
           id: string;
@@ -289,6 +325,10 @@ export type Database = {
         }[];
       };
       get_student_goal: { Args: { p_student: string }; Returns: number };
+      insert_cert_units: {
+        Args: { p_cert: string; p_units: { section: string | null; title: string }[]; p_only_if_empty: boolean };
+        Returns: number;
+      };
       create_class: {
         Args: { p_name: string };
         Returns: Database['public']['Tables']['classes']['Row'];
