@@ -177,7 +177,7 @@ export function AiChat({
           会話
         </button>
       </header>
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-3.5">
+      <div ref={scroller} onScroll={onScroll} data-chat-scroll className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-3.5">
         <ul className="flex flex-col gap-1.5 py-3">
           {messages.length === 0 && (
             <li className="flex flex-col items-start">

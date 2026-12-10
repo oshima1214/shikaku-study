@@ -17,7 +17,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
   ];
   return (
     <div className="mx-auto min-h-screen max-w-xl pb-[120px]">
-      <header className="flex items-center justify-between px-4 py-3">
+      <header className="app-header flex items-center justify-between px-4 py-3">
         <span className="truncate text-[13px] font-semibold text-secondary">{profile.display_name}</span>
         <div className="flex shrink-0 gap-2">
           <Link

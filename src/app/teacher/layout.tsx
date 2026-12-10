@@ -16,7 +16,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
   ];
   return (
     <div className="mx-auto min-h-screen max-w-4xl pb-[120px]">
-      <header className="flex items-center justify-between px-4 py-3">
+      <header className="app-header flex items-center justify-between px-4 py-3">
         <Link href="/teacher" className="truncate text-[13px] font-semibold text-secondary">
           {profile.display_name}（先生）
         </Link>

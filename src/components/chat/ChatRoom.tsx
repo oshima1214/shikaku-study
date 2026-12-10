@@ -213,7 +213,7 @@ export function ChatRoom({
           </p>
         </div>
       </header>
-      <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-white px-3.5">
+      <div ref={scroller} onScroll={onScroll} data-chat-scroll className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-white px-3.5">
         {items.length === 0 ? (
           <p className="py-8 text-center text-sm text-secondary">まだメッセージはありません</p>
         ) : (

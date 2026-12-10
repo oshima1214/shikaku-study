@@ -1,7 +1,10 @@
-/** 画面の下に出るソフトウェアキーボードが出ているか。入力欄を選んでいて、見えている高さが 150px 以上へったとき */
-export function isKeyboardOpen(input: { innerHeight: number; viewportHeight: number; editableFocused: boolean }): boolean {
-  if (!input.editableFocused) return false;
-  return input.innerHeight - input.viewportHeight >= 150;
+/**
+ * 画面の下に出るソフトウェアキーボードが出ているとみなすか。
+ * 画面の高さの変化では判定しない（iOS は版によって高さの扱いが違い、当てにならない）。
+ * 指で操作する端末で、文字を入れる欄を選んでいる間は出ているものとする。
+ */
+export function isKeyboardOpen(input: { editableFocused: boolean; coarsePointer: boolean }): boolean {
+  return input.editableFocused && input.coarsePointer;
 }
 
 /** 文字を入れる要素か（キーボードが出るもの） */

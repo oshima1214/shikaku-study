@@ -164,12 +164,20 @@ body {
 }
 
 /* ---- チャット画面の枠（ChatShell）と、キーボードが出たときの動き（ViewportVars） ---- */
+/* 位置は「見えている範囲」（--vvt: 上端、--vvh: 高さ）を基準にする。iPhone がページをずらしても、見えている所に収まる */
+:root {
+  --app-header-h: 68px; /* 上の帯: py-3 + 44px のボタン */
+  --tabbar-h: 84px;
+}
+:root[data-keyboard='open'] {
+  --tabbar-h: 0px; /* キーボードが出ている間はタブバーを隠す */
+}
 .chat-shell {
   position: fixed;
   left: 0;
   right: 0;
-  top: 68px; /* 上の帯: py-3 + 44px のボタン */
-  height: calc(var(--vvh, 100dvh) - 68px - 84px); /* タブバー 84px のすぐ上まで */
+  top: calc(var(--vvt, 0px) + var(--app-header-h));
+  height: calc(var(--vvh, 100dvh) - var(--app-header-h) - var(--tabbar-h));
   max-width: 36rem; /* max-w-xl */
   margin-inline: auto;
   display: flex;
@@ -177,11 +185,18 @@ body {
   background: var(--color-card);
   z-index: 30;
 }
-:root[data-keyboard='open'] .chat-shell {
-  /* キーボードが出たら、上の帯とタブバーの上に重ねて、見えている範囲いっぱいにする */
+/* チャット画面では、上の帯（名前・設定・ログアウト）も見えている範囲の上端に固定する */
+html.chat-lock .app-header {
+  position: fixed;
   top: var(--vvt, 0px);
-  height: var(--vvh, 100dvh);
-  z-index: 50;
+  left: 0;
+  right: 0;
+  max-width: 36rem;
+  margin-inline: auto;
+  height: var(--app-header-h);
+  box-sizing: border-box;
+  background: var(--color-ground);
+  z-index: 40;
 }
 :root[data-keyboard='open'] .hide-with-keyboard {
   visibility: hidden;
@@ -191,4 +206,5 @@ html.chat-lock,
 html.chat-lock body {
   overflow: hidden;
   overscroll-behavior: none;
+  height: 100%;
 }
