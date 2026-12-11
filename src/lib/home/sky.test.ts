@@ -56,6 +56,10 @@ describe('weatherLabel', () => {
     expect(weatherLabel('rain', null)).toBe('☔ 雨');
     expect(weatherLabel('snow', 0)).toBe('⛄ 雪 0℃');
   });
+  it('夜の晴れは月', () => {
+    expect(weatherLabel('sunny', 5, true)).toBe('🌙 晴れ 5℃');
+    expect(weatherLabel('rain', 5, true)).toBe('☔ 雨 5℃');
+  });
 });
 
 describe('parseWeather', () => {

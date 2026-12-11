@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { parseTimer, timerKey, type TimerState } from './session';
 import { createTimerStorage } from './storage';
 import { todayJST } from '@/lib/date';
+import { hourJST as hourOfJST } from '@/lib/home/sky';
 
 // 同じタブの中での書き換えを知らせる合図（ほかのタブからは storage イベントが来る）
 const CHANGE_EVENT = 'study-timer-change';
@@ -67,4 +68,9 @@ function subscribeDay(onChange: () => void) {
 /** 端末の今日（日本時間）。サーバーでの描画では serverToday */
 export function useTodayJST(serverToday: string): string {
   return useSyncExternalStore(subscribeDay, () => todayJST(), () => serverToday);
+}
+
+/** 端末の今の時（日本時間 0〜23）。サーバーでの描画では昼（12）として扱い、画面を開いたあとに合わせる */
+export function useHourJST(): number {
+  return useSyncExternalStore(subscribeDay, () => hourOfJST(new Date()), () => 12);
 }

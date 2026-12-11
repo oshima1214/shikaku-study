@@ -44,6 +44,7 @@ export async function saveStudyLog(formData: FormData): Promise<ActionResult> {
     : await supabase.from('study_logs').insert(v.value);
   if (error) return { ok: false, error: SAVE_ERROR };
   revalidatePath('/progress');
+  revalidatePath('/home');
   if (advance.value) {
     const { data: advanced, error: unitsError } = await supabase.rpc('advance_cert_units', {
       p_cert: v.value.certification_id,

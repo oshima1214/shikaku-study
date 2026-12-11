@@ -39,11 +39,12 @@ const WEATHER_TEXT: Record<Weather, string> = {
   snow: '⛄ 雪',
 };
 
-/** 例: '☀️ 晴れ 12℃'。気温がなければ天気だけ */
-export function weatherLabel(w: Weather, tempC: number | null): string {
-  if (tempC === null) return WEATHER_TEXT[w];
+/** 例: '☀️ 晴れ 12℃'。気温がなければ天気だけ。夜の晴れは月にする */
+export function weatherLabel(w: Weather, tempC: number | null, night = false): string {
+  const text = night && w === 'sunny' ? '🌙 晴れ' : WEATHER_TEXT[w];
+  if (tempC === null) return text;
   // -0 を「-0℃」と出さない
-  return `${WEATHER_TEXT[w]} ${Math.round(tempC) || 0}℃`;
+  return `${text} ${Math.round(tempC) || 0}℃`;
 }
 
 /** Open-Meteo の答えから、今の天気と気温を読む。形がおかしい・知らない天気なら null */
