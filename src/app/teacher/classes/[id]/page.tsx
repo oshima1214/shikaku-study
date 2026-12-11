@@ -61,8 +61,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             .select('id, student_id, name, exam_date, ended_at, created_at')
             .in('student_id', studentIds),
           supabase
-            .from('plan_items')
-            .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
+            .from('schedule_tasks')
+            .select('student_id, certification_id, due_on, done_at')
             .in('student_id', studentIds)
             .is('done_at', null)
             .lt('due_on', today),

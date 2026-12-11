@@ -21,8 +21,10 @@ export default async function ProgressPage() {
       // PostgREST の行数上限（1000件）に当たっても、新しい記録が残るように新しい順にする
       .order('studied_on', { ascending: false }),
     supabase
-      .from('plan_items')
-      .select('id, student_id, certification_id, due_on, title, done_at, position, created_at'),
+      .from('schedule_tasks')
+      .select('student_id, certification_id, due_on, done_at')
+      // 予定の達成（輪）は今日までのやることだけを数える
+      .lte('due_on', todayJST()),
     supabase
       .from('cert_units')
       .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')

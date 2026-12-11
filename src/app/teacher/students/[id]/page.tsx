@@ -3,14 +3,22 @@ import { notFound } from 'next/navigation';
 import { Avatar } from '@/components/teacher/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressView } from '@/components/ProgressView';
-import { ScheduleView } from '@/components/ScheduleView';
+import { AiScheduleView } from '@/components/schedule/AiScheduleView';
 import { todayJST } from '@/lib/date';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
-import { buildProgressView, buildScheduleView } from '@/lib/views/student';
+import { loadScheduleData } from '@/lib/schedule/load';
+import { buildProgressView } from '@/lib/views/student';
 import type { ClassStudent } from '@/lib/views/teacher';
 
-export default async function StudentDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function StudentDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ cert?: string }>;
+}) {
   const { id } = await params;
+  const { cert: certParam } = await searchParams;
   const supabase = await createServerSupabase();
 
   // 自分のクラスの生徒かどうか確かめる（RPC は自分のクラスの分しか返さない）
@@ -42,10 +50,10 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       .eq('student_id', id)
       .order('studied_on', { ascending: false }),
     supabase
-      .from('plan_items')
-      .select('id, student_id, certification_id, due_on, title, done_at, position, created_at')
+      .from('schedule_tasks')
+      .select('student_id, certification_id, due_on, done_at')
       .eq('student_id', id)
-      .order('due_on', { ascending: false }),
+      .lte('due_on', todayJST()),
     supabase
       .from('cert_units')
       .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')
@@ -58,6 +66,7 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
   ]);
   const cls = clsRes.data;
   const today = todayJST();
+  const scheduleData = await loadScheduleData(supabase, { studentId: id, certId: certParam ?? null, today });
   const certs = certsRes.data ?? [];
   // 目標は本人と担当の先生だけが読める（get_student_goal）。読めなかったときは
   // 画面を止めずに、はじめの値 300分 を表示用にだけ使う（ほかの情報は出さない）
@@ -90,7 +99,14 @@ export default async function StudentDetailPage({ params }: { params: Promise<{ 
       </section>
       <section aria-labelledby="sec-schedule" className="flex flex-col gap-2">
         <h2 id="sec-schedule" className="px-5 text-[13px] font-semibold text-secondary">予定</h2>
-        <ScheduleView model={buildScheduleView(certs, itemsRes.data ?? [], today)} readOnly today={today} />
+        <AiScheduleView
+          {...scheduleData}
+          hrefBase={`/teacher/students/${id}`}
+          unitsHref={null}
+          today={today}
+          remaining={null}
+          readOnly
+        />
       </section>
     </main>
   );
