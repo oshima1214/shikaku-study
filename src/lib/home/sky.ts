@@ -84,3 +84,16 @@ export function pickLine(lines: readonly string[], seed: number): string {
   const n = lines.length;
   return lines[((Math.floor(seed) % n) + n) % n];
 }
+
+/** 天気の結果を使い続ける長さ */
+export const WEATHER_FRESH_MS = 30 * 60 * 1000;
+
+/**
+ * 端末に持っている天気をどうするか。ageMs は結果の古さ（なければ null）、granted は位置の許可済みか。
+ * keep: そのまま / fetch: 取り直す / clear: 消して「天気を表示」のボタンを出す / none: 何もしない
+ */
+export function weatherCacheDecision(ageMs: number | null, granted: boolean): 'keep' | 'fetch' | 'clear' | 'none' {
+  if (ageMs === null) return granted ? 'fetch' : 'none';
+  if (ageMs >= 0 && ageMs < WEATHER_FRESH_MS) return 'keep';
+  return granted ? 'fetch' : 'clear';
+}

@@ -6,6 +6,7 @@ import {
   roundCoord,
   skyKind,
   speechLines,
+  weatherCacheDecision,
   weatherKind,
   weatherLabel,
   type Scene,
@@ -89,5 +90,25 @@ describe('セリフ', () => {
     expect(pickLine(lines, 7)).toBe(pickLine(lines, 7));
     expect(lines).toContain(pickLine(lines, 123456));
     expect(lines).toContain(pickLine(lines, -5));
+  });
+});
+
+describe('weatherCacheDecision', () => {
+  const MIN = 60_000;
+  it('30分以内なら使い続ける', () => {
+    expect(weatherCacheDecision(10 * MIN, false)).toBe('keep');
+    expect(weatherCacheDecision(10 * MIN, true)).toBe('keep');
+  });
+  it('30分を過ぎたら、許可済みなら取り直し、そうでなければ消す（ボタンを出す）', () => {
+    expect(weatherCacheDecision(30 * MIN, true)).toBe('fetch');
+    expect(weatherCacheDecision(30 * MIN, false)).toBe('clear');
+  });
+  it('端末の時計が戻って未来の結果になっていたら古い扱い', () => {
+    expect(weatherCacheDecision(-5 * MIN, true)).toBe('fetch');
+    expect(weatherCacheDecision(-5 * MIN, false)).toBe('clear');
+  });
+  it('結果がなければ、許可済みなら取りに行き、そうでなければ何もしない', () => {
+    expect(weatherCacheDecision(null, true)).toBe('fetch');
+    expect(weatherCacheDecision(null, false)).toBe('none');
   });
 });

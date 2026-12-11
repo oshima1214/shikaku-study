@@ -1,15 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { parseWeather, roundCoord, type Weather } from './sky';
+import { parseWeather, roundCoord, WEATHER_FRESH_MS, weatherCacheDecision, type Weather } from './sky';
 
 // 天気はスマホから直接 Open-Meteo に問い合わせる（位置はアプリのサーバーに送らない）。
 // 送る緯度・経度は約10km単位に丸める。結果だけを端末に30分持つ。
 const CACHE_KEY = 'home-weather';
 const CHANGE_EVENT = 'home-weather-change';
-const FRESH_MS = 30 * 60 * 1000;
-/** これより古い結果は、許可がなくて取り直せないときに消す */
-const STALE_MS = 3 * 60 * 60 * 1000;
 
 type Cached = { at: number; weather: Weather; tempC: number | null };
 
@@ -52,12 +49,23 @@ function subscribe(onChange: () => void) {
   };
 }
 
+// 1分ごとと、アプリに戻ってきたときに、天気が古くなっていないか見直す
+function subscribeTick(onChange: () => void) {
+  const id = window.setInterval(onChange, 60_000);
+  document.addEventListener('visibilitychange', onChange);
+  return () => {
+    window.clearInterval(id);
+    document.removeEventListener('visibilitychange', onChange);
+  };
+}
+const minuteNow = () => Math.floor(Date.now() / 60_000);
+
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, reject, {
       enableHighAccuracy: false,
       timeout: 10_000,
-      maximumAge: FRESH_MS,
+      maximumAge: WEATHER_FRESH_MS,
     });
   });
 }
@@ -69,7 +77,7 @@ async function fetchWeather(): Promise<Cached> {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     '&current=temperature_2m,weather_code&timezone=Asia%2FTokyo';
-  const res = await fetch(url, { cache: 'no-store' });
+  const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error('weather');
   const parsed = parseWeather(await res.json());
   if (!parsed) throw new Error('weather');
@@ -96,28 +104,34 @@ export function useWeather() {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(false);
 
-  // 古ければ、許可済みの端末でだけ自動で取り直す（許可の画面はボタンを押したときだけ出す）
+  const tick = useSyncExternalStore(subscribeTick, minuteNow, () => 0);
+
+  // 古ければ、許可済みの端末でだけ自動で取り直す（許可の画面はボタンを押したときだけ出す）。
+  // 許可がなくて取り直せないときは消して、ボタンを出す
   useEffect(() => {
     if (raw === undefined) return;
-    const age = cached ? Date.now() - cached.at : Infinity;
-    if (age < FRESH_MS) return;
+    const age = cached ? Date.now() - cached.at : null;
+    if (weatherCacheDecision(age, true) === 'keep') return;
     let cancelled = false;
     void (async () => {
-      if (!(await geolocationGranted())) {
-        if (age > STALE_MS && cached) writeCache(null);
+      const decision = weatherCacheDecision(age, await geolocationGranted());
+      if (cancelled) return;
+      if (decision === 'clear') {
+        writeCache(null);
         return;
       }
+      if (decision !== 'fetch') return;
       try {
         const next = await fetchWeather();
         if (!cancelled) writeCache(next);
       } catch {
-        // 取れなければ天気なし（晴れの空）のまま
+        // 取れなければ、前の結果のまま（なければ晴れの空）
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [raw, cached]);
+  }, [raw, cached, tick]);
 
   const request = useCallback(async () => {
     if (busy) return;
