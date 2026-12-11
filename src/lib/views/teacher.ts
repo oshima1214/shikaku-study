@@ -1,5 +1,5 @@
 import { daysBetween } from '../date';
-import { isOverdue, isStale, latestScorePercent, weekMinutes } from '../progress';
+import { isStale, latestScorePercent, weekMinutes } from '../progress';
 import type { Certification, StudyLog } from './student';
 
 /** get_class_students が返す形 */
@@ -22,17 +22,15 @@ export function buildStudentRows(
   students: ClassStudent[],
   certs: Certification[],
   logs: StudyLog[],
-  /** 期限の数え方に使うやること（AI のスケジュール） */
-  items: { student_id: string; certification_id: string; due_on: string; done_at: string | null }[],
+  /** 生徒ごとの、昨日までのチェックしていないやることの数（データベースの class_overdue_counts） */
+  overdueByStudent: Record<string, number>,
   today: string,
 ): StudentRow[] {
   return students
     .map((s): StudentRow => {
       const ownCerts = certs.filter((c) => c.student_id === s.id);
       const active = ownCerts.filter((c) => c.ended_at === null);
-      const activeIds = new Set(active.map((c) => c.id));
       const ownLogs = logs.filter((l) => l.student_id === s.id);
-      const ownItems = items.filter((i) => i.student_id === s.id && activeIds.has(i.certification_id));
       const lastLoggedOn = ownLogs.reduce<string | null>(
         (max, l) => (max === null || l.studied_on > max ? l.studied_on : max),
         null,
@@ -47,7 +45,7 @@ export function buildStudentRows(
         lastLoggedOn,
         daysSinceLast: lastLoggedOn === null ? null : daysBetween(lastLoggedOn, today),
         stale: isStale(lastLoggedOn, today),
-        overdueCount: ownItems.filter((i) => isOverdue(i, today)).length,
+        overdueCount: overdueByStudent[s.id] ?? 0,
       };
     })
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ja'));

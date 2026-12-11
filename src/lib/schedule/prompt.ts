@@ -15,6 +15,8 @@ export function buildScheduleRequest(input: {
   certName: string;
   today: string;
   examDate: string;
+  /** 組む最後の日（試験日の前日、または今日から180日目） */
+  planUntil: string;
   minutesPerDay: number;
   units: PlanUnit[];
 }): string {
@@ -25,7 +27,8 @@ export function buildScheduleRequest(input: {
   return [
     `資格: ${input.certName}`,
     `今日: ${input.today}`,
-    `試験日: ${input.examDate}（前日までに組んでください）`,
+    `試験日: ${input.examDate}`,
+    `今日から ${input.planUntil} までの日付で組んでください`,
     `1日に勉強できる目安: ${input.minutesPerDay}分`,
     '単元（番号. [区分] 単元名（今の状態））:',
     ...lines,

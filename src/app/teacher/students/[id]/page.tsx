@@ -38,7 +38,8 @@ export default async function StudentDetailPage({
   const classId = (links ?? []).find((_, i) => (lists[i].data ?? []).some((s) => s.id === id))?.class_id;
 
   // 1 クエリあたり最大 1000 行（PostgREST の上限）。1 人分なので足りる想定。
-  const [certsRes, logsRes, itemsRes, unitsRes, goalRes, clsRes] = await Promise.all([
+  const today = todayJST();
+  const [certsRes, logsRes, countsRes, unitsRes, goalRes, clsRes] = await Promise.all([
     supabase
       .from('certifications')
       .select('id, student_id, name, exam_date, ended_at, created_at')
@@ -49,11 +50,8 @@ export default async function StudentDetailPage({
       .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
       .eq('student_id', id)
       .order('studied_on', { ascending: false }),
-    supabase
-      .from('schedule_tasks')
-      .select('student_id, certification_id, due_on, done_at')
-      .eq('student_id', id)
-      .lte('due_on', todayJST()),
+    // 予定の達成（輪）は今日までのやることを、データベースで数える
+    supabase.rpc('schedule_counts', { p_student: id, p_until: today }),
     supabase
       .from('cert_units')
       .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')
@@ -65,7 +63,6 @@ export default async function StudentDetailPage({
       : Promise.resolve({ data: null }),
   ]);
   const cls = clsRes.data;
-  const today = todayJST();
   const scheduleData = await loadScheduleData(supabase, { studentId: id, certId: certParam ?? null, today });
   const certs = certsRes.data ?? [];
   // 目標は本人と担当の先生だけが読める（get_student_goal）。読めなかったときは
@@ -91,7 +88,11 @@ export default async function StudentDetailPage({
       <section aria-labelledby="sec-progress" className="flex flex-col gap-2">
         <h2 id="sec-progress" className="px-5 text-[13px] font-semibold text-secondary">進捗</h2>
         <ProgressView
-          model={buildProgressView(certs, logsRes.data ?? [], itemsRes.data ?? [], unitsRes.data ?? [], today)}
+          model={{
+            ...buildProgressView(certs, logsRes.data ?? [], [], unitsRes.data ?? [], today),
+            planDone: Number(countsRes.data?.[0]?.done ?? 0),
+            planTotal: Number(countsRes.data?.[0]?.total ?? 0),
+          }}
           readOnly
           goalMinutes={goalMinutes}
           unitsHrefBase={`/teacher/students/${id}/units`}

@@ -119,6 +119,41 @@ end $$;
 revoke all on function public.set_schedule_task_done(uuid, boolean) from public, anon;
 grant execute on function public.set_schedule_task_done(uuid, boolean) to authenticated;
 
+-- 先生のクラスの生徒一覧の「遅れ」: 生徒ごとの、昨日までのチェックしていないやることの数（終了した資格は数えない）。
+-- 一度に読める行数の上限に当たらないよう、データベースで数えて返す。担当の先生以外には何も返さない。
+create function public.class_overdue_counts(p_class uuid)
+returns table (student_id uuid, overdue bigint)
+language sql stable security definer set search_path = public
+as $$
+  select st.student_id, count(*)
+  from public.schedule_tasks st
+  join public.class_members m on m.student_id = st.student_id and m.class_id = p_class
+  join public.certifications c on c.id = st.certification_id and c.ended_at is null
+  where public.is_teacher_of_class(p_class)
+    and st.done_at is null
+    and st.due_on < (now() at time zone 'Asia/Tokyo')::date
+  group by st.student_id
+$$;
+revoke all on function public.class_overdue_counts(uuid) from public, anon;
+grant execute on function public.class_overdue_counts(uuid) to authenticated;
+
+-- やることのチェックした数と全体の数（進捗の輪と、予定のゲージ）。一度に読める行数の上限に当たらないよう、データベースで数える。
+-- p_cert を渡せばその資格だけ、p_until を渡せばその日までだけ。終了した資格は数えない。本人と担当の先生だけ（ほかは 0）。
+create function public.schedule_counts(p_student uuid, p_cert uuid default null, p_until date default null)
+returns table (done bigint, total bigint)
+language sql stable security definer set search_path = public
+as $$
+  select count(*) filter (where st.done_at is not null), count(*)
+  from public.schedule_tasks st
+  join public.certifications c on c.id = st.certification_id and c.ended_at is null
+  where st.student_id = p_student
+    and (p_student = auth.uid() or public.is_teacher_of_student(p_student))
+    and (p_cert is null or st.certification_id = p_cert)
+    and (p_until is null or st.due_on <= p_until)
+$$;
+revoke all on function public.schedule_counts(uuid, uuid, date) from public, anon;
+grant execute on function public.schedule_counts(uuid, uuid, date) to authenticated;
+
 -- 通知の「期限を過ぎた予定があるよ」を、手書きの予定（plan_items）ではなく AI のスケジュールのやることで見る。
 -- 手書きの予定は画面からなくなり、チェックも消すこともできなくなるため。
 drop function public.due_notifications(timestamptz);

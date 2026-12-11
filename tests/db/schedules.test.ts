@@ -124,3 +124,61 @@ describe('スケジュール', () => {
     expect((await sql('select count(*)::int n from study_schedules where certification_id=$1', [cert])).rows[0].n).toBe(0);
   });
 });
+
+describe('class_overdue_counts', () => {
+  it('担当の先生には、生徒ごとの昨日までの未チェックの数（終了した資格は数えない）', async () => {
+    const t = await makeTeacher();
+    const cls = await asUser(t, async (c) => (await c.query(`select * from create_class('組2')`)).rows[0]);
+    const a = await makeStudent('A');
+    const b = await makeStudent('B');
+    for (const s of [a, b]) await asUser(s, (c) => c.query('select join_class($1)', [cls.student_code]));
+    const certA = await addCert(a);
+    const endedA = await addCert(a);
+    await sql(`update certifications set ended_at = now() where id=$1`, [endedA]);
+    const ins = (s: string, cert: string, off: number, done = false) =>
+      sql(`insert into schedule_tasks (student_id, certification_id, due_on, kind, title, done_at)
+           values ($1, $2, ${day(off)}, 'read', 'x', $3)`, [s, cert, done ? new Date().toISOString() : null]);
+    await ins(a, certA, -2);
+    await ins(a, certA, -1);
+    await ins(a, certA, -1, true);
+    await ins(a, certA, 0);
+    await ins(a, endedA, -3);
+    const counts = await asUser(t, async (c) =>
+      (await c.query('select student_id, overdue::int from class_overdue_counts($1)', [cls.id])).rows);
+    expect(counts).toEqual([{ student_id: a, overdue: 2 }]);
+    // 担当でない先生・生徒には何も返さない
+    const other = await makeTeacher();
+    expect((await asUser(other, (c) => c.query('select * from class_overdue_counts($1)', [cls.id]))).rows).toEqual([]);
+    expect((await asUser(b, (c) => c.query('select * from class_overdue_counts($1)', [cls.id]))).rows).toEqual([]);
+  });
+});
+
+describe('schedule_counts', () => {
+  it('チェックした数と全体の数。資格・日付でしぼれ、終了した資格は数えない。見られる人だけ', async () => {
+    const t = await makeTeacher();
+    const cls = await asUser(t, async (c) => (await c.query(`select * from create_class('組3')`)).rows[0]);
+    const s = await makeStudent('S');
+    await asUser(s, (c) => c.query('select join_class($1)', [cls.student_code]));
+    const c1 = await addCert(s);
+    const c2 = await addCert(s);
+    const ended = await addCert(s);
+    await sql(`update certifications set ended_at = now() where id=$1`, [ended]);
+    const ins = (cert: string, off: number, done = false) =>
+      sql(`insert into schedule_tasks (student_id, certification_id, due_on, kind, title, done_at)
+           values ($1, $2, ${day(off)}, 'read', 'x', $3)`, [s, cert, done ? new Date().toISOString() : null]);
+    await ins(c1, -1, true);
+    await ins(c1, 0);
+    await ins(c1, 1);
+    await ins(c2, 0, true);
+    await ins(ended, 0, true);
+    const counts = (who: string, cert: string | null, until: string | null) =>
+      asUser(who, async (c) =>
+        (await c.query('select done::int, total::int from schedule_counts($1, $2, $3)', [s, cert, until])).rows[0]);
+    const today = await dayStr(0);
+    expect(await counts(s, null, today)).toEqual({ done: 2, total: 3 }); // 輪: 今日まで、終了した資格は除く
+    expect(await counts(s, c1, null)).toEqual({ done: 1, total: 3 }); // ゲージ: その資格の全部
+    expect(await counts(t, c1, null)).toEqual({ done: 1, total: 3 }); // 担当の先生も見られる
+    const other = await makeStudent('他');
+    expect(await counts(other, c1, null)).toEqual({ done: 0, total: 0 }); // ほかの人には 0
+  });
+});

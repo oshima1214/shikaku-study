@@ -79,6 +79,7 @@ export async function generateSchedule(certId: string): Promise<ScheduleActionRe
       certName: cert.name,
       today,
       examDate: cert.exam_date,
+      planUntil: window.to,
       minutesPerDay: dailyMinutes(profile.weekly_goal_minutes, (activeWithExam ?? []).length),
       units: planUnits,
     });

@@ -81,17 +81,26 @@ describe('expandBlocks', () => {
     expect(expandBlocks([{ unit: 1, kind: 'read', from: '2026-12-11', to: '2026-12-11' }], units, kept)).toEqual([]);
     const many = [1, 2].flatMap((u) => (['practice', 'review'] as const).map((kind) => ({ unit: u, kind, from: '2026-12-11', to: '2026-12-11' })));
     expect(expandBlocks(many, units, [])?.length).toBe(4);
-    expect(expandBlocks(many, units, kept)).toBeNull(); // 4つ＋チェック済み1つ＝5つ
+    // チェック済みと合わせて4つを超える分は、その日には入れない（答え全体は断らない）
+    const withKept = expandBlocks(many, units, kept);
+    expect(withKept?.length).toBe(3);
+    expect(withKept?.every((t) => t.due_on === '2026-12-11')).toBe(true);
   });
   it('文言', () => {
     expect(KIND_LABELS).toEqual({ read: 'テキストを読む', practice: '問題を解く', review: '復習する' });
   });
 });
 
+describe('scheduleWindow の上限', () => {
+  it('試験日が半年より先でも、組むのは今日から180日分まで', () => {
+    expect(scheduleWindow('2026-12-11', '2028-01-01')).toEqual({ from: '2026-12-11', to: '2027-06-08' });
+  });
+});
+
 describe('buildScheduleRequest', () => {
   it('資格名・日付・1日の分・番号つきの単元と状態が入る', () => {
-    const text = buildScheduleRequest({ certName: '基本情報技術者', today: '2026-12-11', examDate: '2027-01-22', minutesPerDay: 43, units });
-    for (const part of ['基本情報技術者', '2026-12-11', '2027-01-22', '43分', '1. [テクノロジ系] データベース（読んだ）', '2. ネットワーク（未着手）']) {
+    const text = buildScheduleRequest({ certName: '基本情報技術者', today: '2026-12-11', examDate: '2027-01-22', planUntil: '2027-01-21', minutesPerDay: 43, units });
+    for (const part of ['基本情報技術者', '2026-12-11', '2027-01-22', '2027-01-21 までの日付で組んでください', '43分', '1. [テクノロジ系] データベース（読んだ）', '2. ネットワーク（未着手）']) {
       expect(text).toContain(part);
     }
   });

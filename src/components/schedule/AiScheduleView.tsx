@@ -44,6 +44,7 @@ export function AiScheduleView({
   scheduleExamDate,
   hasUnits,
   tasks: initialTasks,
+  totals,
   today,
   remaining,
   readOnly,
@@ -57,7 +58,10 @@ export function AiScheduleView({
   /** スケジュールを組んだときの試験日。まだ組んでいなければ null */
   scheduleExamDate: string | null;
   hasUnits: boolean;
+  /** カレンダーに出すやること（120日前から） */
   tasks: ScheduleTask[];
+  /** スケジュール全体のチェックした数と全体の数（データベースで数えたもの） */
+  totals: { done: number; total: number };
   today: string;
   /** 今日 AI にお願いできる残りの回数（読めなければ null） */
   remaining: number | null;
@@ -82,7 +86,19 @@ export function AiScheduleView({
 
   // チェックはすぐ画面に出す（保存できなければ戻す）
   const tasks = initialTasks.map((t) => (t.id in overrides ? { ...t, done_at: overrides[t.id] } : t));
-  const summary = scheduleSummary(tasks, today, cert.examDate);
+  const base = scheduleSummary(tasks, today, cert.examDate);
+  // ゲージは全体の数に、まだ画面だけのチェックの増減を足す
+  const delta = initialTasks.reduce(
+    (d, t) => (t.id in overrides ? d + (overrides[t.id] !== null ? 1 : 0) - (t.done_at !== null ? 1 : 0) : d),
+    0,
+  );
+  const done = Math.max(0, Math.min(totals.total, totals.done + delta));
+  const summary = {
+    ...base,
+    done,
+    total: totals.total,
+    percent: totals.total === 0 ? 0 : Math.round((done / totals.total) * 100),
+  };
   const hasSchedule = scheduleExamDate !== null;
   const examChanged = hasSchedule && cert.examDate !== scheduleExamDate;
   const dayTasks = tasksOn(tasks, selectedDay);

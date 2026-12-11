@@ -9,7 +9,8 @@ import { buildProgressView } from '@/lib/views/student';
 export default async function ProgressPage() {
   const supabase = await createServerSupabase();
   // 互いに関係のない問い合わせなので、同時に投げて待ち時間を1回分にする
-  const [profile, { data: certs }, { data: logs }, { data: items }, { data: units }] = await Promise.all([
+  const today = todayJST();
+  const [profile, { data: certs }, { data: logs }, { data: units }] = await Promise.all([
     getCurrentProfile(),
     supabase
       .from('certifications')
@@ -21,17 +22,19 @@ export default async function ProgressPage() {
       // PostgREST の行数上限（1000件）に当たっても、新しい記録が残るように新しい順にする
       .order('studied_on', { ascending: false }),
     supabase
-      .from('schedule_tasks')
-      .select('student_id, certification_id, due_on, done_at')
-      // 予定の達成（輪）は今日までのやることだけを数える
-      .lte('due_on', todayJST()),
-    supabase
       .from('cert_units')
       .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')
       .order('position'),
   ]);
   if (!profile) redirect('/login');
-  const model = buildProgressView(certs ?? [], logs ?? [], items ?? [], units ?? [], todayJST());
+  // 予定の達成（輪）は今日までのやることを、行数の上限に当たらないようデータベースで数える
+  const { data: counts } = await supabase.rpc('schedule_counts', { p_student: profile.id, p_until: today });
+  const c = counts?.[0];
+  const model = {
+    ...buildProgressView(certs ?? [], logs ?? [], [], units ?? [], today),
+    planDone: Number(c?.done ?? 0),
+    planTotal: Number(c?.total ?? 0),
+  };
   return (
     <main className="flex flex-col gap-2">
       <LargeTitle title="進捗" />

@@ -39,11 +39,14 @@ export function dailyMinutes(weeklyGoal: number, certCount: number): number {
   return Math.max(10, Math.round(weeklyGoal / 7 / Math.max(1, certCount)));
 }
 
-/** 組める日の範囲（今日〜試験日の前日）。試験日が今日以前なら null */
+/** 一度に組むのは今日から何日分までか（やることが増えすぎないように。残りは組み直しで続きを組む） */
+export const MAX_WINDOW_DAYS = 180;
+
+/** 組める日の範囲（今日〜試験日の前日、ただし180日分まで）。試験日が今日以前なら null */
 export function scheduleWindow(today: string, examDate: string): { from: string; to: string } | null {
   const last = toMs(examDate) - MS_PER_DAY;
   if (last < toMs(today)) return null;
-  return { from: today, to: fromMs(last) };
+  return { from: today, to: fromMs(Math.min(last, toMs(today) + (MAX_WINDOW_DAYS - 1) * MS_PER_DAY)) };
 }
 
 /** AI の答えの文から JSON を取り出す（```json で囲まれていても、前後に文があっても読む） */
@@ -78,13 +81,13 @@ export function parseBlocks(text: string, unitCount: number, window: { from: str
 
 /**
  * ブロックを日ごとのやることに分ける。同じ日・単元・kind は1つにし、kept（残すチェック済み）と同じものは入れない。
- * 1日のやることが（kept と合わせて）上限を超える日があれば null。日付順、同じ日はブロックの順。
+ * 1日のやることは（kept と合わせて）上限まで。あふれた分は入れない。日付順、同じ日はブロックの順。
  */
 export function expandBlocks(
   blocks: Block[],
   units: PlanUnit[],
   kept: { due_on: string; unit_id: string | null; kind: string }[],
-): NewTask[] | null {
+): NewTask[] {
   const key = (day: string, unitId: string | null, kind: string) => `${day}|${unitId ?? ''}|${kind}`;
   const seen = new Set(kept.map((k) => key(k.due_on, k.unit_id, k.kind)));
   const perDay = new Map<string, number>();
@@ -99,7 +102,8 @@ export function expandBlocks(
       if (seen.has(k)) continue;
       seen.add(k);
       const n = (perDay.get(day) ?? 0) + 1;
-      if (n > MAX_TASKS_PER_DAY) return null;
+      // その日がいっぱい（チェック済みと合わせて上限）なら、その日には入れない
+      if (n > MAX_TASKS_PER_DAY) continue;
       perDay.set(day, n);
       out.push({
         unit_id: unit.id,

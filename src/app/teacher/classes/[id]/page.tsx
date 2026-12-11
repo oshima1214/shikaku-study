@@ -51,7 +51,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
 
   const today = todayJST();
   // PostgREST は 1 回のクエリで最大 1000 行（range では超えられない）。
-  // 記録は生徒ごとに取り、予定は一覧に必要な「期限切れで未完了」だけを取る。
+  // 記録は生徒ごとに取る。
   const [certsRes, itemsRes, logResults] =
     studentIds.length === 0
       ? [{ data: [] }, { data: [] }, []]
@@ -60,12 +60,8 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             .from('certifications')
             .select('id, student_id, name, exam_date, ended_at, created_at')
             .in('student_id', studentIds),
-          supabase
-            .from('schedule_tasks')
-            .select('student_id, certification_id, due_on, done_at')
-            .in('student_id', studentIds)
-            .is('done_at', null)
-            .lt('due_on', today),
+          // 遅れ（昨日までのチェックしていないやること）は、行数の上限に当たらないようデータベースで数える
+          supabase.rpc('class_overdue_counts', { p_class: id }),
           Promise.all(
             studentIds.map((sid) =>
               supabase
@@ -78,13 +74,10 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         ]);
   const logs = logResults.flatMap((r) => r.data ?? []);
 
-  const rows = buildStudentRows(
-    students,
-    certsRes.data ?? [],
-    logs,
-    itemsRes.data ?? [],
-    today,
+  const overdueByStudent = Object.fromEntries(
+    ((itemsRes.data ?? []) as { student_id: string; overdue: number }[]).map((r) => [r.student_id, Number(r.overdue)]),
   );
+  const rows = buildStudentRows(students, certsRes.data ?? [], logs, overdueByStudent, today);
 
   return (
     <main className="flex flex-col gap-5">

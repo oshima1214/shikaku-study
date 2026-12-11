@@ -10,12 +10,12 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const { cert } = await searchParams;
   const supabase = await createServerSupabase();
   const today = todayJST();
-  const [profile, data, { data: remaining }] = await Promise.all([
-    getCurrentProfile(),
-    loadScheduleData(supabase, { studentId: null, certId: cert ?? null, today }),
+  const profile = await getCurrentProfile();
+  if (!profile) redirect('/login');
+  const [data, { data: remaining }] = await Promise.all([
+    loadScheduleData(supabase, { studentId: profile.id, certId: cert ?? null, today }),
     supabase.rpc('ai_quota_remaining', { p_limit: dailyLimit(process.env.AI_DAILY_LIMIT) }),
   ]);
-  if (!profile) redirect('/login');
   return (
     <main className="flex flex-col gap-2">
       <LargeTitle title="予定" />
