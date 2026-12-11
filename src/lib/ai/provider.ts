@@ -11,6 +11,8 @@ export class AiError extends Error {
   }
 }
 
+export type AiGenerateOptions = { json?: boolean; maxOutputTokens?: number };
+
 export interface AiProvider {
-  generate(history: AiTurn[], system: string): Promise<string>;
+  generate(history: AiTurn[], system: string, opts?: AiGenerateOptions): Promise<string>;
 }

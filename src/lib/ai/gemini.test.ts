@@ -73,3 +73,18 @@ describe('createGeminiProvider', () => {
     await expect(mk(f, 10).generate(hist, 's')).rejects.toMatchObject({ kind: 'failed' });
   });
 });
+
+describe('buildGeminiBody の指定', () => {
+  it('JSON だけで答える指定と、答えの長さの上限を渡せる', () => {
+    const body = buildGeminiBody([{ role: 'user', text: 'x' }], 'sys', 'gemini-3.5-flash-lite', { json: true, maxOutputTokens: 8192 }) as {
+      generationConfig: Record<string, unknown>;
+    };
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(body.generationConfig.maxOutputTokens).toBe(8192);
+  });
+  it('指定しなければ今までどおり', () => {
+    const body = buildGeminiBody([{ role: 'user', text: 'x' }], 'sys') as { generationConfig: Record<string, unknown> };
+    expect(body.generationConfig.responseMimeType).toBeUndefined();
+    expect(body.generationConfig.maxOutputTokens).toBe(2048);
+  });
+});
