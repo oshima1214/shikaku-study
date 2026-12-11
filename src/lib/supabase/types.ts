@@ -213,6 +213,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      study_schedules: {
+        Row: {
+          id: string;
+          student_id: string;
+          certification_id: string;
+          exam_date: string;
+          created_at: string;
+          replanned_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          student_id?: string;
+          certification_id: string;
+          exam_date: string;
+          created_at?: string;
+          replanned_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          certification_id?: string;
+          exam_date?: string;
+          created_at?: string;
+          replanned_at?: string | null;
+        };
+        Relationships: [];
+      };
+      schedule_tasks: {
+        Row: {
+          id: string;
+          student_id: string;
+          certification_id: string;
+          unit_id: string | null;
+          due_on: string;
+          kind: string;
+          title: string;
+          position: number;
+          done_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id?: string;
+          certification_id: string;
+          unit_id?: string | null;
+          due_on: string;
+          kind: string;
+          title: string;
+          position?: number;
+          done_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          certification_id?: string;
+          unit_id?: string | null;
+          due_on?: string;
+          kind?: string;
+          title?: string;
+          position?: number;
+          done_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       chat_messages: {
         Row: {
           id: string;
@@ -334,6 +400,15 @@ export type Database = {
         }[];
       };
       get_student_goal: { Args: { p_student: string }; Returns: number };
+      replace_schedule_tasks: {
+        Args: {
+          p_cert: string;
+          p_exam_date: string;
+          p_tasks: { unit_id: string | null; due_on: string; kind: string; title: string; position: number }[];
+        };
+        Returns: number;
+      };
+      set_schedule_task_done: { Args: { p_task: string; p_done: boolean }; Returns: undefined };
       class_week_ranking: { Args: Record<string, never>; Returns: unknown };
       sole_open_classes: { Args: Record<string, never>; Returns: { id: string; name: string }[] };
       advance_cert_units: {

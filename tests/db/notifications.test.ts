@@ -37,10 +37,11 @@ async function log(student: string, day: string) {
   const c = await cert(student);
   await sql(`insert into study_logs (student_id, certification_id, studied_on, minutes) values ($1,$2,$3,30)`, [student, c, day]);
 }
+// 期限を過ぎたかどうかは、AI のスケジュールのやること（schedule_tasks）で見る
 async function plan(student: string, certId: string, dueOn: string, title: string, opts: { done?: boolean; created?: string } = {}) {
   await sql(
-    `insert into plan_items (student_id, certification_id, due_on, title, done_at, created_at)
-     values ($1,$2,$3,$4,$5, coalesce($6::timestamptz, now()))`,
+    `insert into schedule_tasks (student_id, certification_id, due_on, kind, title, done_at, created_at)
+     values ($1,$2,$3,'read',$4,$5, coalesce($6::timestamptz, now()))`,
     [student, certId, dueOn, title, opts.done ? '2026-12-01 00:00+09' : null, opts.created ?? null],
   );
 }

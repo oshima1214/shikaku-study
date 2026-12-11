@@ -68,8 +68,9 @@ npx supabase db push
 11. 同じように、`supabase/migrations/0009_teacher_delete.sql` を貼り付けて実行します（先生のアカウントを消せるようにします）。
 12. 同じように、`supabase/migrations/0010_pet_settings.sql` を貼り付けて実行します（ホーム画面のペットの設定です）。
 13. 同じように、`supabase/migrations/0011_ranking.sql` を貼り付けて実行します（みんなの記録のランキングです）。
+14. 同じように、`supabase/migrations/0012_schedules.sql` を貼り付けて実行します（AI の勉強スケジュールです）。
 
-ファイル名の番号の小さい順（0001 → 0011 の順）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0012 の順）に実行してください。順番を間違えるとエラーになります。
 
 #### チャットの設定を確かめる
 
