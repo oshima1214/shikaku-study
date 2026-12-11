@@ -182,3 +182,41 @@ describe('schedule_counts', () => {
     expect(await counts(other, c1, null)).toEqual({ done: 0, total: 0 }); // ほかの人には 0
   });
 });
+
+describe('組み直したあとの、過去のやらなかったやること', () => {
+  it('遅れ・輪・ゲージ・通知に数えない（チェックしたものは数える）', async () => {
+    const t = await makeTeacher();
+    const cls = await asUser(t, async (c) => (await c.query(`select * from create_class('組4')`)).rows[0]);
+    const s = await makeStudent('S4');
+    await asUser(s, (c) => c.query('select join_class($1)', [cls.student_code]));
+    await asUser(s, (c) => c.query(`select save_push_subscription('https://push.example.com/s4', 'k', 'a')`));
+    const cert = await addCert(s);
+    const u = await addUnit(s, cert, 'DB');
+    const [dm2, dm1, d0, d1] = [await dayStr(-2), await dayStr(-1), await dayStr(0), await dayStr(1)];
+    await replace(s, cert, [
+      { unit_id: u, due_on: dm2, kind: 'read', title: 'さぼった日', position: 0 },
+      { unit_id: u, due_on: dm1, kind: 'practice', title: 'やった日', position: 0 },
+    ]);
+    const done = (await tasksOf(cert)).find((x) => x.title === 'やった日')!;
+    await setDone(s, done.id, true);
+    // 組み直す前は、さぼった日が遅れに数えられる
+    const overdue = async () =>
+      (await asUser(t, (c) => c.query('select overdue::int from class_overdue_counts($1)', [cls.id]))).rows[0]?.overdue ?? 0;
+    expect(await overdue()).toBe(1);
+    await replace(s, cert, [
+      { unit_id: u, due_on: d0, kind: 'review', title: '今日', position: 0 },
+      { unit_id: u, due_on: d1, kind: 'review', title: '明日', position: 0 },
+    ]);
+    expect(await overdue()).toBe(0);
+    const counts = async (until: string | null) =>
+      (await asUser(s, (c) => c.query('select done::int, total::int from schedule_counts($1, $2, $3)', [s, cert, until]))).rows[0];
+    expect(await counts(null)).toEqual({ done: 1, total: 3 }); // やった日・今日・明日（さぼった日は数えない）
+    expect(await counts(d0)).toEqual({ done: 1, total: 2 });
+    // 通知も「期限を過ぎた予定」にしない
+    const due = (await asService(async (c) => (await c.query(`select * from due_notifications((date_trunc('day', now() at time zone 'Asia/Tokyo') + interval '23 hours 59 minutes') at time zone 'Asia/Tokyo')`)).rows))
+      .find((r: { user_id: string }) => r.user_id === s);
+    expect(due?.body ?? '').not.toContain('期限を過ぎた予定');
+    // カレンダー用には残っている
+    expect((await tasksOf(cert)).map((x) => x.title)).toContain('さぼった日');
+  });
+});

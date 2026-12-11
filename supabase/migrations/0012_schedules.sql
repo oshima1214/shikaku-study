@@ -119,6 +119,21 @@ end $$;
 revoke all on function public.set_schedule_task_done(uuid, boolean) from public, anon;
 grant execute on function public.set_schedule_task_done(uuid, boolean) to authenticated;
 
+-- やることを、遅れ・輪・ゲージ・通知に数えるか。チェックしたものは数える。
+-- まだチェックしていないものは、組み直した日（日本時間）より前の日付なら数えない（カレンダーには残る）。
+create function public.schedule_task_counts(p_cert uuid, p_due date, p_done timestamptz)
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select p_done is not null
+      or p_due >= coalesce(
+           (select (ss.replanned_at at time zone 'Asia/Tokyo')::date
+              from public.study_schedules ss where ss.certification_id = p_cert),
+           '-infinity'::date)
+$$;
+revoke all on function public.schedule_task_counts(uuid, date, timestamptz) from public, anon;
+grant execute on function public.schedule_task_counts(uuid, date, timestamptz) to authenticated, service_role;
+
 -- 先生のクラスの生徒一覧の「遅れ」: 生徒ごとの、昨日までのチェックしていないやることの数（終了した資格は数えない）。
 -- 一度に読める行数の上限に当たらないよう、データベースで数えて返す。担当の先生以外には何も返さない。
 create function public.class_overdue_counts(p_class uuid)
@@ -132,6 +147,7 @@ as $$
   where public.is_teacher_of_class(p_class)
     and st.done_at is null
     and st.due_on < (now() at time zone 'Asia/Tokyo')::date
+    and public.schedule_task_counts(st.certification_id, st.due_on, st.done_at)
   group by st.student_id
 $$;
 revoke all on function public.class_overdue_counts(uuid) from public, anon;
@@ -150,6 +166,7 @@ as $$
     and (p_student = auth.uid() or public.is_teacher_of_student(p_student))
     and (p_cert is null or st.certification_id = p_cert)
     and (p_until is null or st.due_on <= p_until)
+    and public.schedule_task_counts(st.certification_id, st.due_on, st.done_at)
 $$;
 revoke all on function public.schedule_counts(uuid, uuid, date) from public, anon;
 grant execute on function public.schedule_counts(uuid, uuid, date) to authenticated;
@@ -188,6 +205,7 @@ as $$
               join public.certifications c on c.id = st.certification_id
              where st.student_id = b.uid and st.done_at is null
                and st.due_on < (select today from jst) and c.ended_at is null
+               and public.schedule_task_counts(st.certification_id, st.due_on, st.done_at)
              order by st.due_on, st.created_at, st.position limit 1) as overdue_title
     from base b
   )
