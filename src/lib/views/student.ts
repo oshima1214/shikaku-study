@@ -46,7 +46,7 @@ function coverageOf(units: CertUnit[]): ProgressViewModel['certs'][number]['cove
 export function buildProgressView(
   certs: Certification[],
   logs: StudyLog[],
-  items: PlanItem[],
+  items: { certification_id: string; due_on: string; done_at: string | null }[],
   units: CertUnit[],
   today: string,
 ): ProgressViewModel {
@@ -73,8 +73,9 @@ export function buildProgressView(
       today,
     ),
     weekMinutesAll: weekMinutes(activeLogs, today),
-    planDone: activeItems.filter((i) => i.done_at !== null).length,
-    planTotal: activeItems.length,
+    // 予定の達成は、今日までのやること（AI のスケジュール）のうちチェックした数
+    planDone: activeItems.filter((i) => i.due_on <= today && i.done_at !== null).length,
+    planTotal: activeItems.filter((i) => i.due_on <= today).length,
     recent: activeLogs
       .slice()
       .sort(compareLogsNewestFirst)

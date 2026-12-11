@@ -1,6 +1,6 @@
 import { daysBetween } from '../date';
 import { isOverdue, isStale, latestScorePercent, weekMinutes } from '../progress';
-import type { Certification, PlanItem, StudyLog } from './student';
+import type { Certification, StudyLog } from './student';
 
 /** get_class_students が返す形 */
 export type ClassStudent = { id: string; display_name: string; account_name: string };
@@ -22,7 +22,8 @@ export function buildStudentRows(
   students: ClassStudent[],
   certs: Certification[],
   logs: StudyLog[],
-  items: PlanItem[],
+  /** 期限の数え方に使うやること（AI のスケジュール） */
+  items: { student_id: string; certification_id: string; due_on: string; done_at: string | null }[],
   today: string,
 ): StudentRow[] {
   return students

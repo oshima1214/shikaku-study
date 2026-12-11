@@ -104,14 +104,15 @@ describe('buildProgressView', () => {
     );
     expect(v.weekMinutesAll).toBe(75);
   });
-  it('planDone/planTotal は終了していない資格の予定だけ数える', () => {
+  it('planDone/planTotal は終了していない資格の、今日までのやることだけ数える', () => {
     const v = buildProgressView(
       [cert({ id: 'a' }), cert({ id: 'z', ended_at: '2026-06-01T00:00:00Z' })],
       [],
       [
-        item({ id: 'i1', certification_id: 'a', done_at: '2026-12-01T00:00:00Z' }),
-        item({ id: 'i2', certification_id: 'a' }),
-        item({ id: 'i3', certification_id: 'z', done_at: '2026-12-01T00:00:00Z' }),
+        item({ id: 'i1', certification_id: 'a', due_on: '2026-12-08', done_at: '2026-12-01T00:00:00Z' }),
+        item({ id: 'i2', certification_id: 'a', due_on: today }),
+        item({ id: 'i3', certification_id: 'z', due_on: '2026-12-08', done_at: '2026-12-01T00:00:00Z' }),
+        item({ id: 'i4', certification_id: 'a', due_on: '2026-12-10' }), // 明日のやることは数えない
       ],
       [],
       today,
