@@ -118,7 +118,7 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
             <Button className="w-full" disabled={pending} onClick={() => void publish()}>
               自分の時間を公開する
             </Button>
-            <p className="px-4 text-xs text-secondary">表示名と今週の勉強時間だけが、同じクラスの人に見えます。</p>
+            <p className="px-4 text-xs text-secondary">表示名・今週の勉強時間・選んだペットが、同じクラスの人に見えます。資格名やメモは見えません。</p>
           </>
         )}
       </div>

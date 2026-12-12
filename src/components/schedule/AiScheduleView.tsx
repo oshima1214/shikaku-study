@@ -83,6 +83,19 @@ function ExamDateEditor({ certId, current, today }: { certId: string; current: s
         </Button>
       </label>
       {error && <p role="alert" className="text-sm font-semibold text-alert-text">{error}</p>}
+      {current !== null && (
+        <button
+          type="button"
+          onClick={() => {
+            setEditing(false);
+            setValue(current);
+            setError(undefined);
+          }}
+          className="self-end text-sm font-semibold text-secondary"
+        >
+          キャンセル
+        </button>
+      )}
     </div>
   );
 }
