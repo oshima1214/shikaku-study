@@ -77,7 +77,7 @@ export function DisplayNameForm({ initial }: { initial: string }) {
 
   return (
     <>
-      <ListGroup title="プロフィール">
+      <ListGroup>
         <form onSubmit={submit} className="flex flex-col gap-3 p-4">
           <TextField label="表示名" value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} />
           <UnsavedNotice show={dirty} />
@@ -120,7 +120,7 @@ export function ShareStudyTimeForm({ initial }: { initial: boolean }) {
     <>
       <ListGroup
         title="みんなの記録"
-        footer="公開すると、同じクラスの人に表示名と今週の勉強時間が見えます。資格名やメモは見えません。"
+        footer="公開すると、同じクラスの人に表示名と今週の勉強時間が見えます。選んだペットも表示されます。資格名やメモは見えません。"
       >
         <form onSubmit={submit} className="flex flex-col gap-3 p-4">
           <label className="flex min-h-11 items-center justify-between gap-3">
@@ -177,7 +177,7 @@ export function PetForm({ initialPet, initialMotion }: { initialPet: string; ini
 
   return (
     <>
-      <ListGroup title="ペット" footer="ホーム画面で、勉強中に動きます。">
+      <ListGroup footer="ホーム画面で、勉強中に動きます。">
         <form onSubmit={submit} className="flex flex-col gap-4 p-4">
           <div className="grid grid-cols-3 gap-2" role="group" aria-label="ペットを選ぶ">
             {PETS.map((p) => {

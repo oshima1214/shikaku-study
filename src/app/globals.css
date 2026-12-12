@@ -136,6 +136,113 @@ body {
 .anim-bar {
   animation: barGrow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* 進捗の輪が一周したときの演出 */
+@keyframes confettiFall {
+  from {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--dx, 0px), 105vh, 0) rotate(720deg);
+    opacity: 0.9;
+  }
+}
+.confetti {
+  animation: confettiFall var(--dur, 2.2s) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay, 0s) both;
+}
+@keyframes celebratePop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.celebrate-pop {
+  animation: celebratePop 2.6s ease both;
+}
+@keyframes ringGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 204, 0, 0.9));
+  }
+}
+.ring-glow {
+  animation: ringGlow 0.9s ease-in-out 3;
+}
+
+/* ホームの空の動き（天気） */
+@keyframes rainFall {
+  from {
+    transform: translate3d(0, -15vh, 0) rotate(12deg);
+  }
+  to {
+    transform: translate3d(-12vh, 110vh, 0) rotate(12deg);
+  }
+}
+.wx-rain {
+  animation: rainFall var(--dur, 0.9s) linear var(--delay, 0s) infinite;
+}
+@keyframes snowFall {
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-12px, 110vh, 0);
+  }
+}
+.wx-snow {
+  animation: snowFall var(--dur, 9s) linear var(--delay, 0s) infinite;
+}
+@keyframes cloudDrift {
+  from {
+    transform: translate3d(-40vw, 0, 0);
+  }
+  to {
+    transform: translate3d(110vw, 0, 0);
+  }
+}
+.wx-cloud {
+  animation: cloudDrift var(--dur, 60s) linear var(--delay, 0s) infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.wx-star {
+  animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+}
+/* 動きを減らす設定では、紙吹雪・雨・雪は出さない（雲と星は下の決まりで止まる） */
+@media (prefers-reduced-motion: reduce) {
+  .confetti,
+  .wx-rain,
+  .wx-snow {
+    display: none;
+  }
+}
+
 @keyframes skeleton {
   50% {
     opacity: 0.45;

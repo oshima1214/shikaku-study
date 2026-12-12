@@ -22,6 +22,7 @@ import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
 import { AddCertButton } from '../certs/AddCertButton';
 import { PetSprite } from './PetSprite';
+import { WeatherLayer } from './WeatherLayer';
 
 // 空の色（見本 B）。夜は文字を白くする
 const SKY_BG: Record<Sky, string> = {
@@ -80,6 +81,7 @@ export function HomeTimer({
       {toast.node}
       {/* 画面全体の後ろに空を敷く（天気と時間で色が変わる） */}
       <div aria-hidden className="fixed inset-0 -z-10 transition-[background] duration-700" style={{ background: SKY_BG[sky] }} />
+      <WeatherLayer sky={sky} />
 
       <div className="flex items-center justify-between gap-2 pt-2">
         <p className={`text-[22px] font-extrabold ${night ? 'text-white' : 'text-[#123a5a]'}`}>{formatDayJa(today)}</p>

@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { updateShareStudyTime } from '@/app/(student)/settings/actions';
 import { formatMinutes } from '@/lib/progress';
-import { barPercent, weekLabel, type RankingView as Ranking } from '@/lib/views/ranking';
+import { barPercent, growthLabel, weekLabel, type RankingView as Ranking } from '@/lib/views/ranking';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ListGroup, ListRow } from '../ui/ListGroup';
 import { useToast } from '../ui/Toast';
+import { Podium } from './Podium';
 
 export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boolean }) {
   const toast = useToast();
@@ -42,13 +43,41 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
   return (
     <div className="flex flex-col gap-4 pb-8">
       {toast.node}
-      <ListGroup title={`今週（${weekLabel(ranking.weekStart, ranking.weekEnd)}）`}>
+      {/* 表彰台（上位3人）。明るい背景で、ペットを乗せる */}
+      {ranking.entries.length > 0 && (
+        <div className="px-4">
+          <div className="overflow-hidden rounded-[24px] bg-gradient-to-b from-[#fff3c4] via-[#ffe0ec] to-[#e8f1ff] pb-0 shadow-[0_6px_20px_rgba(0,0,0,0.06)]">
+            <p className="pt-4 text-center text-[13px] font-bold text-[#7a5a00]">
+              🏆 今週のトップ（{weekLabel(ranking.weekStart, ranking.weekEnd)}）
+            </p>
+            <Podium entries={ranking.entries} />
+          </div>
+        </div>
+      )}
+
+      {/* 自分の伸び（先週と比べる） */}
+      <div className="px-4">
+        <div className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-4 py-3">
+          <span className="text-sm font-semibold">あなたの今週</span>
+          <span className="flex flex-col items-end">
+            <span className="text-[17px] font-bold tabular-nums">{formatMinutes(ranking.myMinutes)}</span>
+            {growthLabel(ranking.myMinutes, ranking.myLastWeekMinutes) && (
+              <span className={`text-xs font-semibold ${ranking.myMinutes >= ranking.myLastWeekMinutes ? 'text-ok-text' : 'text-secondary'}`}>
+                {growthLabel(ranking.myMinutes, ranking.myLastWeekMinutes)}
+              </span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      {(ranking.entries.length === 0 || ranking.entries.length > 3) && (
+      <ListGroup title={ranking.entries.length > 3 ? '4位から' : `今週（${weekLabel(ranking.weekStart, ranking.weekEnd)}）`}>
         {ranking.entries.length === 0 ? (
           <ListRow>
             <span className="text-sm text-secondary">まだ公開している人がいません</span>
           </ListRow>
         ) : (
-          ranking.entries.map((e, i) => {
+          ranking.entries.slice(3).map((e, i) => {
             // 1位の時間を一番長いバーにして、長さで競う
             const pct = barPercent(e.minutes, ranking.entries[0]?.minutes ?? 0);
             const barColor = e.isMe ? 'bg-accent' : e.rank === 1 ? 'bg-[#ffcc00]' : 'bg-[#9ec5f5]';
@@ -79,12 +108,13 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
           })
         )}
       </ListGroup>
+      )}
 
       <div className="flex flex-col gap-3 px-4">
         {ranking.hiddenCount > 0 && <p className="px-4 text-sm text-secondary">ほか{ranking.hiddenCount}人は非公開です</p>}
         {!shared && (
           <>
-            <p className="px-4 text-sm text-secondary">あなたの今週: {formatMinutes(ranking.myMinutes)}（非公開）</p>
+            <p className="px-4 text-sm text-secondary">あなたの時間は、まだみんなには見えていません（非公開）</p>
             <Button className="w-full" disabled={pending} onClick={() => void publish()}>
               自分の時間を公開する
             </Button>

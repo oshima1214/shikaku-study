@@ -208,7 +208,7 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
 
   return (
     <>
-      <ListGroup title="通知">
+      <ListGroup>
         <ListRow>
           <div className="flex flex-col gap-3 py-1">
             {state === null && <p className="text-sm text-secondary">確認しています…</p>}

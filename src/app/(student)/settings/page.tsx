@@ -2,6 +2,7 @@ import { UnsavedChangesProvider } from '@/components/unsaved/UnsavedChanges';
 import { redirect } from 'next/navigation';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { LargeTitle } from '@/components/ui/LargeTitle';
+import { SettingsSection } from '@/components/ui/SettingsSection';
 import { ListGroup } from '@/components/ui/ListGroup';
 import { SignOutButton } from '@/components/SignOutButton';
 import {
@@ -57,26 +58,38 @@ export default async function SettingsPage() {
 
   return (
     <UnsavedChangesProvider>
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-6">
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-8 pb-4">
       <LargeTitle title="設定" />
-      <DisplayNameForm initial={profile.display_name} />
-      <PetForm initialPet={profile.pet_id} initialMotion={profile.pet_motion} />
-      <WeeklyGoalForm initial={profile.weekly_goal_minutes} />
-      <NotificationSection initial={notification} />
-      <CertificationList
-        certs={(certs ?? []).map((c) => ({
-          id: c.id,
-          name: c.name,
-          examDate: c.exam_date,
-          ended: c.ended_at !== null,
-        }))}
-      />
-      <ClassSection joined={joined} className={className} />
-      <ShareStudyTimeForm initial={profile.share_study_time} />
-      <ListGroup title="アカウント">
-        <SignOutButton variant="row" />
-        <DeleteAccountButton />
-      </ListGroup>
+      <SettingsSection icon="🧑" title="プロフィール">
+        <DisplayNameForm initial={profile.display_name} />
+      </SettingsSection>
+      <SettingsSection icon="📚" title="勉強">
+        <CertificationList
+          certs={(certs ?? []).map((c) => ({
+            id: c.id,
+            name: c.name,
+            examDate: c.exam_date,
+            ended: c.ended_at !== null,
+          }))}
+        />
+        <WeeklyGoalForm initial={profile.weekly_goal_minutes} />
+      </SettingsSection>
+      <SettingsSection icon="🐱" title="ペット">
+        <PetForm initialPet={profile.pet_id} initialMotion={profile.pet_motion} />
+      </SettingsSection>
+      <SettingsSection icon="👥" title="クラスとみんなの記録">
+        <ClassSection joined={joined} className={className} />
+        <ShareStudyTimeForm initial={profile.share_study_time} />
+      </SettingsSection>
+      <SettingsSection icon="🔔" title="通知">
+        <NotificationSection initial={notification} />
+      </SettingsSection>
+      <SettingsSection icon="⚙️" title="アカウント">
+        <ListGroup>
+          <SignOutButton variant="row" />
+          <DeleteAccountButton />
+        </ListGroup>
+      </SettingsSection>
     </main>
     </UnsavedChangesProvider>
   );

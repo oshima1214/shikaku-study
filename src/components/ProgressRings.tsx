@@ -11,10 +11,13 @@ export function ProgressRings({
   rings,
   size = 120,
   label,
+  glow = [],
 }: {
   rings: { study: Ring; streak: Ring; plan: Ring };
   size?: number;
   label: string;
+  /** 一周したばかりで光らせる輪 */
+  glow?: readonly string[];
 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 132 132" className="shrink-0" role="img" aria-label={label}>
@@ -22,7 +25,7 @@ export function ProgressRings({
         {RINGS.map(({ key, r, color, bg, delay }) => {
           const c = 2 * Math.PI * r;
           return (
-            <g key={key}>
+            <g key={key} className={glow.includes(key) ? 'ring-glow' : undefined}>
               <circle cx={66} cy={66} r={r} stroke={bg} />
               <circle
                 className="anim-ring"

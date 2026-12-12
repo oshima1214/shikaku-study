@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatMinutes } from '@/lib/progress';
+import { todayJST } from '@/lib/date';
+import { celebrationKey, shouldCelebrate, type RingKey } from '@/lib/views/celebrate';
 import { buildRings } from '@/lib/views/rings';
 import type { ProgressViewModel } from '@/lib/views/student';
 import { AddCertButton } from './certs/AddCertButton';
@@ -11,6 +13,7 @@ import { RecordSheet, type LogInitial } from './progress/RecordSheet';
 import { Sparkline } from './Sparkline';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
+import { Celebration } from './ui/Celebration';
 import { Icon } from './ui/Icon';
 import { ListGroup, ListRow } from './ui/ListGroup';
 import { stagger } from './ui/motion';
@@ -105,6 +108,41 @@ export function ProgressView({
     planTotal: model.planTotal,
   });
 
+  // 輪が一周したときだけ演出を出す（同じ週・同じ日に1回。先生の画面では出さない）
+  const [celebrate, setCelebrate] = useState<{ message: string; rings: RingKey[] } | null>(null);
+  const ratios = { study: rings.study.ratio, streak: rings.streak.ratio, plan: rings.plan.ratio };
+  useEffect(() => {
+    if (readOnly) return;
+    const today = todayJST();
+    const seen = (k: RingKey) => {
+      try {
+        return window.localStorage.getItem(celebrationKey(k, today)) === '1';
+      } catch {
+        return true; // 覚えられない端末では毎回出さない
+      }
+    };
+    const due = (['study', 'streak', 'plan'] as RingKey[]).filter((k) => shouldCelebrate(ratios[k], seen(k)));
+    if (due.length === 0) return;
+    const names: Record<RingKey, string> = { study: '今週の勉強', streak: '連続日数', plan: '予定' };
+    // 輪が伸びきってから出す
+    const show = window.setTimeout(() => {
+      for (const k of due) {
+        try {
+          window.localStorage.setItem(celebrationKey(k, today), '1');
+        } catch {
+          // 覚えられなくても演出は出す
+        }
+      }
+      setCelebrate({ message: `${due.map((k) => names[k]).join('・')} 達成！`, rings: due });
+    }, 1300);
+    const hide = window.setTimeout(() => setCelebrate(null), 1300 + 2800);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 輪の割合が変わったときだけ見直す
+  }, [readOnly, ratios.study, ratios.streak, ratios.plan]);
+
   function open(initial: LogInitial | null) {
     setSheet((s) => ({ key: (s?.key ?? 0) + 1, initial }));
     setSheetOpen(true);
@@ -113,6 +151,7 @@ export function ProgressView({
   return (
     <div className="flex flex-col gap-4 pb-8">
       {toast.node}
+      {celebrate && <Celebration message={celebrate.message} />}
       {model.empty ? (
         <div className="px-4">
           <Card>
@@ -130,7 +169,7 @@ export function ProgressView({
 
       <div className="anim-rise px-4">
         <Card className="flex items-center gap-5">
-          <ProgressRings rings={rings} label="今週の達成状況の輪" />
+          <ProgressRings rings={rings} label="今週の達成状況の輪" glow={celebrate?.rings ?? []} />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <Stat label="今週の勉強" labelClass="text-[#C7003A]" value={formatMinutes(rings.study.value)} goal={formatMinutes(rings.study.goal)} />
             <Stat label="連続日数" labelClass="text-ok-text" value={`${rings.streak.value}日`} goal={`${rings.streak.goal}日`} />
