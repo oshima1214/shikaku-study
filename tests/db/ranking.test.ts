@@ -34,9 +34,10 @@ type Ranking = {
   joined: boolean;
   week_start: string;
   week_end: string;
-  entries: { rank: number; display_name: string; minutes: number; is_me: boolean }[];
+  entries: { rank: number; display_name: string; minutes: number; is_me: boolean; pet_id: string }[];
   hidden_count: number;
   my_minutes: number;
+  my_last_week_minutes: number;
 };
 const ranking = (who: string) =>
   asUser(who, async (c) => (await c.query('select class_week_ranking() as r')).rows[0].r as Ranking);
@@ -57,6 +58,7 @@ describe('みんなの記録', () => {
     const e = await makeStudent('E');
     await join(e, other.student_code);
     for (const s of [a, b, d, e]) await share(s);
+    await asUser(a, (c) => c.query(`update profiles set pet_id='cat-4' where id=auth.uid()`));
     await log(a, 90);
     await log(a, 500, -8); // 先週
     await log(b, 30);
@@ -65,12 +67,16 @@ describe('みんなの記録', () => {
     const r = await ranking(a);
     expect(r.joined).toBe(true);
     expect(r.entries).toEqual([
-      { rank: 1, display_name: 'A', minutes: 90, is_me: true },
-      { rank: 2, display_name: 'B', minutes: 30, is_me: false },
-      { rank: 3, display_name: 'D', minutes: 0, is_me: false },
+      { rank: 1, display_name: 'A', minutes: 90, is_me: true, pet_id: 'cat-4' },
+      { rank: 2, display_name: 'B', minutes: 30, is_me: false, pet_id: 'cat-1' },
+      { rank: 3, display_name: 'D', minutes: 0, is_me: false, pet_id: 'cat-1' },
     ]);
     expect(r.hidden_count).toBe(1);
     expect(r.my_minutes).toBe(90);
+    // 先週（月〜日）の合計。-8日は必ず先週以前なので、先週ちょうどかどうかを日付で確かめる
+    const lastWeek = (await sql(`select ((now() at time zone 'Asia/Tokyo')::date - 8)
+      >= date_trunc('week', (now() at time zone 'Asia/Tokyo'))::date - 7 as in_last_week`)).rows[0].in_last_week;
+    expect(r.my_last_week_minutes).toBe(lastWeek ? 500 : 0);
     expect(r.week_start <= r.week_end).toBe(true);
 
     // 公開していない C には自分の時間だけ返り、C 自身は非公開の人数に入らない
