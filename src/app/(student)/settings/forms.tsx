@@ -3,21 +3,16 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ListGroup, ListRow } from '@/components/ui/ListGroup';
-import { Sheet } from '@/components/ui/Sheet';
 import { TextField } from '@/components/ui/TextField';
 import { UnsavedNotice, useReportUnsaved } from '@/components/unsaved/UnsavedChanges';
 import { useToast } from '@/components/ui/Toast';
-import { UNIT_TEMPLATES } from '@/lib/coverage/templates';
+import { CertSheet, type CertRow } from '@/components/certs/CertSheet';
 import { findPet, PETS, type PetMotion } from '@/lib/pets';
 import { goalOptions } from '@/lib/goal';
 import {
-  addCertification,
   deleteAccount,
-  deleteCertification,
-  endCertification,
   joinClass,
   leaveClass,
-  updateCertification,
   updateDisplayName,
   updatePetSettings,
   updateShareStudyTime,
@@ -282,114 +277,6 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
     </ListGroup>
     {toast.node}
     </>
-  );
-}
-
-export type CertRow = { id: string; name: string; examDate: string | null; ended: boolean };
-
-function CertSheet({
-  cert,
-  open,
-  onClose,
-  onDone,
-}: {
-  cert: CertRow | null; // null は追加
-  open: boolean;
-  onClose: () => void;
-  onDone: (message: string) => void;
-}) {
-  const [name, setName] = useState(cert?.name ?? '');
-  const [examDate, setExamDate] = useState(cert?.examDate ?? '');
-  const [template, setTemplate] = useState('');
-  const [error, setError] = useState<string>();
-  const [pending, setPending] = useState(false);
-
-  async function run(fn: () => Promise<SettingsState>, fallback: string, message: string) {
-    if (pending) return;
-    setPending(true);
-    setError(undefined);
-    let r: SettingsState;
-    try {
-      r = await call(fn, fallback);
-    } finally {
-      setPending(false);
-    }
-    if (r.error) {
-      setError(r.error);
-      return;
-    }
-    onDone(message);
-  }
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const fields = { name, exam_date: examDate };
-    if (cert) {
-      void run(() => updateCertification({}, formOf({ id: cert.id, ...fields })), '保存できませんでした。もう一度お試しください', '資格を保存しました');
-    } else {
-      void run(() => addCertification({}, formOf({ ...fields, template })), '追加できませんでした。もう一度お試しください', '資格を追加しました');
-    }
-  }
-
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={cert ? '資格を編集' : '資格を追加'}
-      leading={<Button variant="plain" onClick={onClose} className="-ml-3">キャンセル</Button>}
-      trailing={
-        <Button variant="plain" type="submit" form="cert-form" disabled={pending} className="-mr-3">
-          {cert ? '保存' : '追加'}
-        </Button>
-      }
-    >
-      <form id="cert-form" onSubmit={submit} className="flex flex-col gap-4 rounded-list bg-card p-4">
-        <TextField label="資格名" value={name} onChange={(e) => setName(e.target.value)} placeholder="資格名" autoComplete="off" />
-        <TextField label="試験日（わからなければ空でOK）" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} />
-        {!cert && (
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="cert-template" className="text-[13px] font-semibold text-secondary">
-              範囲の一覧（単元の一覧から始められます）
-            </label>
-            <select id="cert-template" value={template} onChange={(e) => setTemplate(e.target.value)} className={fieldClass}>
-              <option value="">あとで作る</option>
-              {UNIT_TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
-      </form>
-      {error && <p role="alert" className="break-words px-1 pt-3 text-sm font-semibold text-alert-text">{error}</p>}
-      <div className="flex flex-col gap-1 pt-4">
-        <Button type="submit" form="cert-form" disabled={pending} className="w-full">
-          {cert ? '保存' : '追加'}
-        </Button>
-        {cert && !cert.ended && (
-          <Button
-            variant="plain"
-            disabled={pending}
-            onClick={() => run(() => endCertification({}, formOf({ id: cert.id })), '終了にできませんでした', '資格を終了にしました')}
-            className="w-full"
-          >
-            終了にする
-          </Button>
-        )}
-        {cert && (
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={() => {
-              if (!window.confirm('この資格を削除します。記録と予定も消えます。よろしいですか？')) return;
-              void run(() => deleteCertification({}, formOf({ id: cert.id })), '削除できませんでした。もう一度お試しください', '資格を削除しました');
-            }}
-            className="w-full"
-          >
-            削除
-          </Button>
-        )}
-      </div>
-    </Sheet>
   );
 }
 

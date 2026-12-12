@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { generateSchedule, toggleScheduleTask } from '@/app/(student)/schedule/ai-actions';
 import { dayState, monthGrid, scheduleSummary, tasksOn, type DayState, type ScheduleTask } from '@/lib/schedule/view';
+import { setExamDate } from '@/app/(student)/settings/actions';
+import { AddCertButton } from '../certs/AddCertButton';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Icon } from '../ui/Icon';
@@ -34,6 +36,55 @@ function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 1 + delta, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+/** 試験日を決める・変える。試験日がないときは入力欄をすぐ出し、あるときは「変える」を押すと出す */
+function ExamDateEditor({ certId, current, today }: { certId: string; current: string | null; today: string }) {
+  const [editing, setEditing] = useState(current === null);
+  const [value, setValue] = useState(current ?? '');
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  async function save() {
+    if (pending) return;
+    setPending(true);
+    setError(undefined);
+    try {
+      const r = await setExamDate(certId, value);
+      if (r.error) setError(r.error);
+      else setEditing(false);
+    } catch {
+      setError('保存できませんでした。もう一度お試しください');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <button type="button" onClick={() => setEditing(true)} className="self-end text-sm font-semibold text-accent">
+        試験日を変える
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="flex items-center gap-2">
+        <span className="shrink-0 text-[13px] font-semibold text-secondary">試験日</span>
+        <input
+          type="date"
+          min={today}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="min-h-11 min-w-0 flex-1 rounded-field bg-ground px-3 text-base outline-none focus:ring-2 focus:ring-accent"
+        />
+        <Button className="shrink-0 !min-h-11 !px-4 !text-base" disabled={pending || value === ''} onClick={() => void save()}>
+          決める
+        </Button>
+      </label>
+      {error && <p role="alert" className="text-sm font-semibold text-alert-text">{error}</p>}
+    </div>
+  );
 }
 
 export function AiScheduleView({
@@ -77,8 +128,9 @@ export function AiScheduleView({
   if (!cert) {
     return (
       <div className="px-4">
-        <Card>
+        <Card className="flex flex-col gap-3">
           <p className="text-secondary">{readOnly ? '資格はまだ登録されていません' : '資格を登録すると、ここで勉強のスケジュールが立てられます'}</p>
+          {!readOnly && <AddCertButton className="w-full" />}
         </Card>
       </div>
     );
@@ -169,6 +221,7 @@ export function AiScheduleView({
               </span>
             )}
           </div>
+          {!readOnly && cert.examDate && <ExamDateEditor key={`${cert.id}-${cert.examDate}`} certId={cert.id} current={cert.examDate} today={today} />}
           {hasSchedule && (
             <>
               <div
@@ -186,7 +239,12 @@ export function AiScheduleView({
               </p>
             </>
           )}
-          {!cert.examDate && <p className="text-sm text-secondary">試験日を決めると、AI がスケジュールを組みます</p>}
+          {!cert.examDate && (
+            <>
+              <p className="text-sm text-secondary">試験日を決めると、AI がスケジュールを組みます</p>
+              {!readOnly && <ExamDateEditor key={`${cert.id}-none`} certId={cert.id} current={null} today={today} />}
+            </>
+          )}
           {cert.examDate && summary.daysLeft !== null && summary.daysLeft <= 0 && (
             <p className="text-sm text-secondary">{summary.daysLeft === 0 ? '試験は今日です。がんばって！' : '試験日は過ぎました'}</p>
           )}

@@ -160,3 +160,16 @@ export function validatePetSettings(input: { pet_id: string; pet_motion: string 
   if (motion !== 'smooth' && motion !== 'two') return { ok: false, error: '動き方を選んでください' };
   return { ok: true, value: { pet_id, pet_motion: motion } };
 }
+
+export type ExamDateResult = { ok: true; value: string } | { ok: false; error: string };
+
+/** 予定の画面で決める試験日。今日以降の日付だけ */
+export function validateExamDate(input: string, today: string): ExamDateResult {
+  const v = input.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return { ok: false, error: '日付を選んでください' };
+  const [y, m, d] = v.split('-').map(Number);
+  const real = new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+  if (real !== v) return { ok: false, error: '日付を選んでください' };
+  if (v < today) return { ok: false, error: '今日より後の日付を選んでください' };
+  return { ok: true, value: v };
+}

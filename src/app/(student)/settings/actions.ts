@@ -5,7 +5,8 @@ import { redirect } from 'next/navigation';
 import { findTemplate } from '@/lib/coverage/templates';
 import { createAdminSupabase } from '@/lib/supabase/admin';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { validateCertification, validatePetSettings, validateWeeklyGoal } from '@/lib/validation';
+import { validateCertification, validateExamDate, validatePetSettings, validateWeeklyGoal } from '@/lib/validation';
+import { todayJST } from '@/lib/date';
 
 export type SettingsState = { error?: string; ok?: boolean };
 
@@ -107,6 +108,23 @@ export async function updateCertification(_prev: SettingsState, formData: FormDa
   const id = String(formData.get('id') ?? '');
   const { error } = await supabase.from('certifications').update(v.value).eq('id', id);
   if (error) return { error: error.message };
+  return done();
+}
+
+/** 予定の画面から試験日だけを決める・変える */
+export async function setExamDate(certId: string, examDate: string): Promise<SettingsState> {
+  const { supabase } = await requireUser();
+  if (typeof certId !== 'string' || certId === '') return { error: '保存できませんでした' };
+  const v = validateExamDate(String(examDate ?? ''), todayJST());
+  if (!v.ok) return { error: v.error };
+  const { data, error } = await supabase
+    .from('certifications')
+    .update({ exam_date: v.value })
+    .eq('id', certId)
+    .select('id');
+  if (error || !data || data.length === 0) return { error: '保存できませんでした' };
+  revalidatePath('/schedule');
+  revalidatePath('/home');
   return done();
 }
 

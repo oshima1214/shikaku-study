@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   validateCertification,
   validateClassName,
+  validateExamDate,
   validatePetSettings,
   validatePlanItem,
   validateStudyLog,
@@ -220,5 +221,15 @@ describe('validatePetSettings', () => {
     expect(validatePetSettings({ pet_id: 'cat-2', pet_motion: 'two' })).toEqual({ ok: true, value: { pet_id: 'cat-2', pet_motion: 'two' } });
     expect(validatePetSettings({ pet_id: 'dog-1', pet_motion: 'smooth' })).toEqual({ ok: false, error: 'ペットを選んでください' });
     expect(validatePetSettings({ pet_id: 'cat-1', pet_motion: 'fast' })).toEqual({ ok: false, error: '動き方を選んでください' });
+  });
+});
+
+describe('validateExamDate', () => {
+  it('今日以降の日付だけ', () => {
+    expect(validateExamDate('2026-12-20', '2026-12-12')).toEqual({ ok: true, value: '2026-12-20' });
+    expect(validateExamDate('2026-12-12', '2026-12-12')).toEqual({ ok: true, value: '2026-12-12' });
+    expect(validateExamDate('2026-12-01', '2026-12-12')).toEqual({ ok: false, error: '今日より後の日付を選んでください' });
+    expect(validateExamDate('', '2026-12-12')).toEqual({ ok: false, error: '日付を選んでください' });
+    expect(validateExamDate('2026-13-40', '2026-12-12')).toEqual({ ok: false, error: '日付を選んでください' });
   });
 });

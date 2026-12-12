@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { formatDayJa, todayJST } from '@/lib/date';
 import { pickLine, skyKind, speechLines, weatherLabel, type Scene, type Sky } from '@/lib/home/sky';
@@ -21,6 +20,7 @@ import { useHourJST, useNow, useTimer, useTodayJST } from '@/lib/timer/useTimer'
 import { RecordSheet, type RecordCert } from '../progress/RecordSheet';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
+import { AddCertButton } from '../certs/AddCertButton';
 import { PetSprite } from './PetSprite';
 
 // 空の色（見本 B）。夜は文字を白くする
@@ -182,9 +182,10 @@ export function HomeTimer({
             </div>
 
             {certs.length === 0 && (
-              <Link href="/settings" className="text-sm font-semibold text-accent underline">
-                まず資格を登録しよう
-              </Link>
+              <div className="flex w-full max-w-xs flex-col items-center gap-1.5">
+                <p className="text-xs text-[#4f7a99]">記録するには、目指す資格の登録が必要です</p>
+                <AddCertButton className="w-full !rounded-full !bg-white !text-[#2f8cff] border-[3px] border-[#2f8cff]" />
+              </div>
             )}
           </>
         )}

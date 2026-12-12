@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { formatMinutes } from '@/lib/progress';
 import { buildRings } from '@/lib/views/rings';
 import type { ProgressViewModel } from '@/lib/views/student';
+import { AddCertButton } from './certs/AddCertButton';
 import { ProgressRings } from './ProgressRings';
 import { RecordSheet, type LogInitial } from './progress/RecordSheet';
 import { Sparkline } from './Sparkline';
@@ -118,9 +119,10 @@ export function ProgressView({
             {readOnly ? (
               <p className="text-secondary">資格はまだ登録されていません</p>
             ) : (
-              <Link href="/settings" className="font-semibold underline">
-                まず資格を登録しよう
-              </Link>
+              <div className="flex flex-col gap-3">
+                <p className="text-secondary">まず、目指す資格を登録しよう</p>
+                <AddCertButton className="w-full" />
+              </div>
             )}
           </Card>
         </div>
