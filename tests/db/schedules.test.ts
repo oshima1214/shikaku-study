@@ -220,3 +220,21 @@ describe('組み直したあとの、過去のやらなかったやること', (
     expect((await tasksOf(cert)).map((x) => x.title)).toContain('さぼった日');
   });
 });
+
+describe('schedule_counts の p_from（今週の分だけ）', () => {
+  it('p_from より前の日は数えない', async () => {
+    const s = await makeStudent('W');
+    const cert = await addCert(s);
+    const ins = (off: number, done = false) =>
+      sql(`insert into schedule_tasks (student_id, certification_id, due_on, kind, title, done_at)
+           values ($1, $2, ${day(off)}, 'read', 'x', $3)`, [s, cert, done ? new Date().toISOString() : null]);
+    await ins(-10, true);
+    await ins(-1, true);
+    await ins(0);
+    const from = await dayStr(-1);
+    const today = await dayStr(0);
+    const r = await asUser(s, async (c) =>
+      (await c.query('select done::int, total::int from schedule_counts($1, null, $2, $3)', [s, today, from])).rows[0]);
+    expect(r).toEqual({ done: 1, total: 2 });
+  });
+});
