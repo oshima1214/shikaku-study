@@ -94,7 +94,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
         <p className="px-5 text-secondary">まだ生徒がいません。生徒コードを伝えてください</p>
       ) : (
         <>
-        {attention.length > 0 && (
+        {!closed && attention.length > 0 && (
           <ListGroup title={`声をかけたい生徒（${attention.length}人）`} footer="7日以上記録がない、または予定の遅れがある生徒です。">
             {attention.map(({ row: r, reasons }) => (
               <ListRow key={r.id} href={`/teacher/students/${r.id}`} chevron>

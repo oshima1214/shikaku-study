@@ -10,7 +10,7 @@ export default async function TeacherRankingPage({ searchParams }: { searchParam
   const { class: classParam } = await searchParams;
   const supabase = await createServerSupabase();
   const me = await getCurrentProfile();
-  const { data: links } = await supabase.from('class_teachers').select('class_id').eq('teacher_id', me?.id ?? '');
+  const { data: links } = me ? await supabase.from('class_teachers').select('class_id').eq('teacher_id', me.id) : { data: [] };
   const ids = (links ?? []).map((l) => l.class_id);
   const { data: rows } =
     ids.length === 0
