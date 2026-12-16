@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Certification, StudyLog } from './student';
-import { avatarColor, buildStudentRows, initialOf, type ClassStudent } from './teacher';
+import { avatarColor, buildStudentRows, initialOf, needsAttention, type ClassStudent, type StudentRow } from './teacher';
 
 const today = '2026-12-09'; // 水曜
 
@@ -108,5 +108,35 @@ describe('avatarColor / initialOf', () => {
     expect(initialOf('  ')).toBe('？');
     expect(initialOf('')).toBe('？');
     expect(initialOf('😀x')).toBe('😀');
+  });
+});
+
+describe('needsAttention', () => {
+  const row = (o: Partial<StudentRow> & { id: string }): StudentRow => ({
+    displayName: o.id,
+    accountName: '',
+    certNames: [],
+    weekMinutes: 0,
+    latestScore: null,
+    lastLoggedOn: '2026-12-09',
+    daysSinceLast: 0,
+    stale: false,
+    overdueCount: 0,
+    ...o,
+  });
+  it('7日以上記録がない・遅れがある生徒を、理由つきで。記録がない人は「まだ記録なし」', () => {
+    const rows = [
+      row({ id: 'ok' }),
+      row({ id: 'stale', stale: true, daysSinceLast: 12 }),
+      row({ id: 'late', overdueCount: 3 }),
+      row({ id: 'both', stale: true, daysSinceLast: 8, overdueCount: 1 }),
+      row({ id: 'never', stale: true, daysSinceLast: null, lastLoggedOn: null }),
+    ];
+    expect(needsAttention(rows).map((r) => [r.row.id, r.reasons])).toEqual([
+      ['stale', ['12日記録なし']],
+      ['late', ['遅れ 3']],
+      ['both', ['8日記録なし', '遅れ 1']],
+      ['never', ['まだ記録なし']],
+    ]);
   });
 });

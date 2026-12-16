@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { todayJST } from '@/lib/date';
 import { formatMinutes } from '@/lib/progress';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { buildStudentRows, type StudentRow } from '@/lib/views/teacher';
+import { buildStudentRows, needsAttention, type StudentRow } from '@/lib/views/teacher';
 import { Avatar } from '@/components/teacher/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { LargeTitle } from '@/components/ui/LargeTitle';
@@ -78,6 +78,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
     ((itemsRes.data ?? []) as { student_id: string; overdue: number }[]).map((r) => [r.student_id, Number(r.overdue)]),
   );
   const rows = buildStudentRows(students, certsRes.data ?? [], logs, overdueByStudent, today);
+  const attention = needsAttention(rows);
 
   return (
     <main className="flex flex-col gap-5">
@@ -92,6 +93,26 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
       {rows.length === 0 ? (
         <p className="px-5 text-secondary">まだ生徒がいません。生徒コードを伝えてください</p>
       ) : (
+        <>
+        {attention.length > 0 && (
+          <ListGroup title={`声をかけたい生徒（${attention.length}人）`} footer="7日以上記録がない、または予定の遅れがある生徒です。">
+            {attention.map(({ row: r, reasons }) => (
+              <ListRow key={r.id} href={`/teacher/students/${r.id}`} chevron>
+                <span className="flex items-center gap-3">
+                  <Avatar name={r.displayName} />
+                  <span className="min-w-0 flex-1 truncate font-semibold">{r.displayName}</span>
+                  <span className="flex shrink-0 flex-wrap justify-end gap-1">
+                    {reasons.map((reason) => (
+                      <span key={reason} className="rounded-full bg-alert-soft px-2 py-0.5 text-xs font-semibold text-alert-text">
+                        {reason}
+                      </span>
+                    ))}
+                  </span>
+                </span>
+              </ListRow>
+            ))}
+          </ListGroup>
+        )}
         <ListGroup title={`生徒（${rows.length}人）`}>
           {rows.map((r) => (
             <ListRow key={r.id} className="flex-col items-stretch gap-1 py-2">
@@ -123,6 +144,7 @@ export default async function ClassPage({ params }: { params: Promise<{ id: stri
             </ListRow>
           ))}
         </ListGroup>
+        </>
       )}
 
       {!closed && <CloseClassButton classId={id} />}

@@ -19,6 +19,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
   const tabs: TabItem[] = [
     { href: '/teacher', label: '生徒', icon: 'people' },
     { href: '/teacher/chat', label: 'チャット', icon: 'chat', activeIcon: 'chatFill', badge: unread ?? 0 },
+    { href: '/teacher/ranking', label: 'みんなの記録', icon: 'flame' },
   ];
   return (
     <div className="mx-auto min-h-screen max-w-4xl pb-[120px]">

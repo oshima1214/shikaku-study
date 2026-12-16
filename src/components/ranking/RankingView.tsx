@@ -10,7 +10,16 @@ import { ListGroup, ListRow } from '../ui/ListGroup';
 import { useToast } from '../ui/Toast';
 import { Podium } from './Podium';
 
-export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boolean }) {
+export function RankingView({
+  ranking,
+  shared,
+  viewer = 'student',
+}: {
+  ranking: Ranking;
+  shared: boolean;
+  /** 先生が見るときは「あなたの今週」と「公開する」を出さない */
+  viewer?: 'student' | 'teacher';
+}) {
   const toast = useToast();
   const [pending, setPending] = useState(false);
 
@@ -34,7 +43,7 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
     return (
       <div className="px-4">
         <Card>
-          <p className="text-secondary">クラスに入ると、みんなの記録が見られます</p>
+          <p className="text-secondary">{viewer === 'teacher' ? 'このクラスの記録は見られません' : 'クラスに入ると、みんなの記録が見られます'}</p>
         </Card>
       </div>
     );
@@ -55,6 +64,8 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
         </div>
       )}
 
+      {viewer === 'student' && (
+        <>
       {/* 自分の伸び（先週と比べる） */}
       <div className="px-4">
         <div className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-4 py-3">
@@ -69,6 +80,8 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
           </span>
         </div>
       </div>
+        </>
+      )}
 
       {(ranking.entries.length === 0 || ranking.entries.length > 3) && (
       <ListGroup title={ranking.entries.length > 3 ? '4位から' : `今週（${weekLabel(ranking.weekStart, ranking.weekEnd)}）`}>
@@ -112,7 +125,7 @@ export function RankingView({ ranking, shared }: { ranking: Ranking; shared: boo
 
       <div className="flex flex-col gap-3 px-4">
         {ranking.hiddenCount > 0 && <p className="px-4 text-sm text-secondary">ほか{ranking.hiddenCount}人は非公開です</p>}
-        {!shared && (
+        {viewer === 'student' && !shared && (
           <>
             <p className="px-4 text-sm text-secondary">あなたの時間は、まだみんなには見えていません（非公開）</p>
             <Button className="w-full" disabled={pending} onClick={() => void publish()}>

@@ -51,6 +51,21 @@ export function buildStudentRows(
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'ja'));
 }
 
+/**
+ * クラスの一覧の上に出す「声をかけたい生徒」。7日以上記録がない（stale）か、遅れがある生徒を、理由つきで。
+ * 並びは元の一覧（名前順）のまま。
+ */
+export function needsAttention(rows: StudentRow[]): { row: StudentRow; reasons: string[] }[] {
+  return rows
+    .map((row) => {
+      const reasons: string[] = [];
+      if (row.stale) reasons.push(row.daysSinceLast === null ? 'まだ記録なし' : `${row.daysSinceLast}日記録なし`);
+      if (row.overdueCount > 0) reasons.push(`遅れ ${row.overdueCount}`);
+      return { row, reasons };
+    })
+    .filter((r) => r.reasons.length > 0);
+}
+
 /** 頭文字の丸の色。白い文字が 4.5:1 以上になる 6 色 */
 const AVATAR_COLORS = ['#0066CC', '#1E7E34', '#C4170C', '#7A4D00', '#5B3FB8', '#0E6E73'] as const;
 
