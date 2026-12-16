@@ -71,8 +71,9 @@ npx supabase db push
 14. 同じように、`supabase/migrations/0012_schedules.sql` を貼り付けて実行します（AI の勉強スケジュールです）。
 15. 同じように、`supabase/migrations/0013_ranking_pets.sql` を貼り付けて実行します（みんなの記録の表彰台です）。
 16. 同じように、`supabase/migrations/0014_schedule_counts_week.sql` を貼り付けて実行します（進捗の輪「今週の予定」の数え方です）。
+17. 同じように、`supabase/migrations/0015_teacher_ranking.sql` を貼り付けて実行します（先生のみんなの記録です）。
 
-ファイル名の番号の小さい順（0001 → 0014 の順）に実行してください。順番を間違えるとエラーになります。
+ファイル名の番号の小さい順（0001 → 0015 の順）に実行してください。順番を間違えるとエラーになります。
 
 #### チャットの設定を確かめる
 

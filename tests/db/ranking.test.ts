@@ -136,3 +136,38 @@ describe('みんなの記録', () => {
     expect(r.rowCount).toBe(0);
   });
 });
+
+describe('先生のみんなの記録（class_week_ranking_for）', () => {
+  const forTeacher = (who: string, cls: string) =>
+    asUser(who, async (c) => (await c.query('select class_week_ranking_for($1) as r', [cls])).rows[0].r as Ranking);
+
+  it('担当の先生には、公開している生徒だけ。公開していない人は人数だけ', async () => {
+    const t = await makeTeacher();
+    const cls = await makeClass(t);
+    const a = await makeStudent('TA');
+    const b = await makeStudent('TB');
+    for (const s of [a, b]) await join(s, cls.student_code);
+    await share(a);
+    await log(a, 50);
+    await log(b, 999);
+    const r = await forTeacher(t, cls.id);
+    expect(r.joined).toBe(true);
+    expect(r.entries).toEqual([{ rank: 1, display_name: 'TA', minutes: 50, is_me: false, pet_id: 'cat-1' }]);
+    expect(r.hidden_count).toBe(1);
+    expect(r.my_minutes).toBe(0);
+  });
+
+  it('担当でない先生・生徒には何も返さない', async () => {
+    const t = await makeTeacher();
+    const cls = await makeClass(t);
+    const s = await makeStudent('TC');
+    await join(s, cls.student_code);
+    await share(s);
+    const other = await makeTeacher('他の先生');
+    for (const who of [other, s]) {
+      const r = await forTeacher(who, cls.id);
+      expect(r.joined).toBe(false);
+      expect(r.entries).toEqual([]);
+    }
+  });
+});

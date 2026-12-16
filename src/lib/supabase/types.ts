@@ -415,6 +415,7 @@ export type Database = {
       };
       set_schedule_task_done: { Args: { p_task: string; p_done: boolean }; Returns: undefined };
       class_week_ranking: { Args: Record<string, never>; Returns: unknown };
+      class_week_ranking_for: { Args: { p_class: string }; Returns: unknown };
       sole_open_classes: { Args: Record<string, never>; Returns: { id: string; name: string }[] };
       advance_cert_units: {
         Args: { p_cert: string; p_ids: string[]; p_status: number };
