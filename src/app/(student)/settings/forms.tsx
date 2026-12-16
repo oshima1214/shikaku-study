@@ -85,7 +85,8 @@ export function DisplayNameForm({ initial }: { initial: string }) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (pending) return;
+    // 変えていないのに Enter で送られたときは何もしない
+    if (pending || !dirty) return;
     setPending(true);
     setError(undefined);
     try {

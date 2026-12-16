@@ -10,7 +10,6 @@ export function HomeSummaryCard({ summary }: { summary: HomeSummary }) {
     <Link
       href="/progress"
       className="press flex flex-col gap-3 rounded-[20px] bg-white px-4 py-3.5 text-ink shadow-[0_4px_14px_rgba(0,0,0,0.06)]"
-      aria-label="進捗を見る"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-baseline gap-1">
@@ -20,10 +19,14 @@ export function HomeSummaryCard({ summary }: { summary: HomeSummary }) {
           <span className="text-[13px] font-semibold">日</span>
         </span>
         {nearest && (
-          <span className="min-w-0 truncate text-[13px] font-semibold text-secondary">
-            {nearest.name}まで
-            <span className="ml-1 text-[20px] font-extrabold text-accent tabular-nums">{nearest.days}</span>
-            <span className="text-ink">日</span>
+          <span className="flex min-w-0 items-baseline text-[13px] font-semibold text-secondary">
+            {/* 資格名が長いときは名前だけを切り、日数は必ず見せる */}
+            <span className="min-w-0 truncate">{nearest.name}</span>
+            <span className="shrink-0">
+              まで
+              <span className="ml-1 text-[20px] font-extrabold text-accent tabular-nums">{nearest.days}</span>
+              <span className="text-ink">日</span>
+            </span>
           </span>
         )}
         <Icon name="chevronRight" size={16} strokeWidth={2.5} className="shrink-0 text-disabled" />
