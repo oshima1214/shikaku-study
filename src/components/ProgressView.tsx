@@ -173,7 +173,7 @@ export function ProgressView({
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <Stat label="今週の勉強" labelClass="text-[#C7003A]" value={formatMinutes(rings.study.value)} goal={formatMinutes(rings.study.goal)} />
             <Stat label="連続日数" labelClass="text-ok-text" value={`${rings.streak.value}日`} goal={`${rings.streak.goal}日`} />
-            <Stat label="予定の達成" labelClass="text-accent" value={`${rings.plan.value}件`} goal={`${rings.plan.goal}件`} />
+            <Stat label="今週の予定" labelClass="text-accent" value={`${rings.plan.value}件`} goal={`${rings.plan.goal}件`} />
           </div>
         </Card>
       </div>

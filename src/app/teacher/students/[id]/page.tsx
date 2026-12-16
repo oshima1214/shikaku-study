@@ -4,7 +4,7 @@ import { Avatar } from '@/components/teacher/Avatar';
 import { Icon } from '@/components/ui/Icon';
 import { ProgressView } from '@/components/ProgressView';
 import { AiScheduleView } from '@/components/schedule/AiScheduleView';
-import { todayJST } from '@/lib/date';
+import { todayJST, weekStartJST } from '@/lib/date';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { loadScheduleData } from '@/lib/schedule/load';
 import { buildProgressView } from '@/lib/views/student';
@@ -50,8 +50,8 @@ export default async function StudentDetailPage({
       .select('id, student_id, certification_id, studied_on, minutes, memo, score, max_score, created_at')
       .eq('student_id', id)
       .order('studied_on', { ascending: false }),
-    // 予定の達成（輪）は今日までのやることを、データベースで数える
-    supabase.rpc('schedule_counts', { p_student: id, p_until: today }),
+    // 今週の予定（輪）は今週（月曜〜今日）のやることを、データベースで数える
+    supabase.rpc('schedule_counts', { p_student: id, p_until: today, p_from: weekStartJST(today) }),
     supabase
       .from('cert_units')
       .select('id, student_id, certification_id, section, title, status, position, created_at, updated_at')

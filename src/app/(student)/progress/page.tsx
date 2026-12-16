@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { ProgressView } from '@/components/ProgressView';
 import { InstallBanner } from '@/components/pwa/InstallBanner';
 import { LargeTitle } from '@/components/ui/LargeTitle';
-import { todayJST } from '@/lib/date';
+import { todayJST, weekStartJST } from '@/lib/date';
 import { createServerSupabase, getCurrentProfile } from '@/lib/supabase/server';
 import { buildProgressView } from '@/lib/views/student';
 
@@ -27,8 +27,8 @@ export default async function ProgressPage() {
       .order('position'),
   ]);
   if (!profile) redirect('/login');
-  // 予定の達成（輪）は今日までのやることを、行数の上限に当たらないようデータベースで数える
-  const { data: counts } = await supabase.rpc('schedule_counts', { p_student: profile.id, p_until: today });
+  // 今週の予定（輪）は今週（月曜〜今日）のやることを、行数の上限に当たらないようデータベースで数える
+  const { data: counts } = await supabase.rpc('schedule_counts', { p_student: profile.id, p_until: today, p_from: weekStartJST(today) });
   const c = counts?.[0];
   const model = {
     ...buildProgressView(certs ?? [], logs ?? [], [], units ?? [], today),

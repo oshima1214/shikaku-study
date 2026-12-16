@@ -248,7 +248,7 @@ export function AiScheduleView({
                 <div className="anim-bar h-full rounded-full bg-accent" style={{ width: `${summary.percent}%` }} />
               </div>
               <p className="text-xs text-secondary">
-                {summary.percent}%（{summary.done} / {summary.total}）
+                全体の予定 {summary.percent}%（{summary.done} / {summary.total}）
               </p>
             </>
           )}

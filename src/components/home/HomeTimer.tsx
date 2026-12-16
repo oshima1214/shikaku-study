@@ -21,6 +21,8 @@ import { RecordSheet, type RecordCert } from '../progress/RecordSheet';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui/Toast';
 import { AddCertButton } from '../certs/AddCertButton';
+import type { HomeSummary } from '@/lib/views/homeSummary';
+import { HomeSummaryCard } from './HomeSummaryCard';
 import { PetSprite } from './PetSprite';
 import { WeatherLayer } from './WeatherLayer';
 
@@ -40,6 +42,7 @@ export function HomeTimer({
   certs,
   today: serverToday,
   todayMinutes,
+  summary,
 }: {
   userId: string;
   pet: Pet;
@@ -48,6 +51,8 @@ export function HomeTimer({
   today: string;
   /** 今日すでに記録した勉強時間の合計（分） */
   todayMinutes: number;
+  /** 連続・今週・試験まで（資格がなければ null） */
+  summary: HomeSummary | null;
 }) {
   const { state, loaded, update } = useTimer(userId);
   const now = useNow(state?.status === 'running');
@@ -86,7 +91,7 @@ export function HomeTimer({
       <div className="flex items-center justify-between gap-2 pt-2">
         <p className={`text-[22px] font-extrabold ${night ? 'text-white' : 'text-[#123a5a]'}`}>{formatDayJa(today)}</p>
         {weather.weather ? (
-          <span className="shrink-0 rounded-full bg-white/85 px-3 py-1.5 text-[13px] font-bold text-[#123a5a] shadow-[0_2px_6px_rgba(0,0,0,0.08)]">
+          <span className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[13px] font-bold text-[#123a5a] shadow-[0_2px_6px_rgba(0,0,0,0.08)]">
             {weatherLabel(weather.weather, weather.tempC, night)}
           </span>
         ) : weather.canAsk ? (
@@ -94,16 +99,16 @@ export function HomeTimer({
             type="button"
             onClick={() => void weather.request()}
             disabled={weather.busy}
-            className="press shrink-0 rounded-full bg-white/85 px-3 py-1.5 text-[13px] font-bold text-[#2f8cff] shadow-[0_2px_6px_rgba(0,0,0,0.08)] disabled:opacity-60"
+            className="press min-h-11 shrink-0 rounded-full bg-white px-3.5 text-[13px] font-bold text-accent shadow-[0_2px_6px_rgba(0,0,0,0.08)] disabled:opacity-60"
           >
             📍 天気を表示
           </button>
         ) : null}
       </div>
 
-      <section className="flex flex-col items-center gap-3 rounded-[24px] bg-white/85 px-4 pt-5 pb-6 text-[#123a5a] shadow-[0_6px_20px_rgba(0,0,0,0.08)]">
+      <section className="flex flex-col items-center gap-3 rounded-[24px] bg-white px-4 pt-5 pb-6 text-[#123a5a] shadow-[0_6px_20px_rgba(0,0,0,0.08)]">
         {loaded && (
-          <p className="relative rounded-[14px] border-2 border-[#2f8cff] bg-white px-3 py-2 text-sm font-bold after:absolute after:-bottom-[7px] after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-[#2f8cff] after:bg-white after:content-['']">
+          <p className="relative rounded-[14px] border-2 border-accent bg-white px-3 py-2 text-sm font-bold after:absolute after:-bottom-[7px] after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:border-r-2 after:border-b-2 after:border-accent after:bg-white after:content-['']">
             {line}
           </p>
         )}
@@ -114,11 +119,11 @@ export function HomeTimer({
         {loaded && (
           <>
             {status === 'idle' && (
-              <p className="text-[15px] font-bold text-[#2f8cff]">きょう {formatMinutes(todayMinutes)}</p>
+              <p className="text-[15px] font-bold text-accent">きょう {formatMinutes(todayMinutes)}</p>
             )}
             {(status === 'running' || status === 'paused') && (
               <div className="flex flex-col items-center" aria-live="polite">
-                <span className="text-[44px] leading-none font-extrabold text-[#2f8cff] tabular-nums" aria-label={`勉強した時間 ${formatDuration(ms)}`}>
+                <span className="text-[44px] leading-none font-extrabold text-accent tabular-nums" aria-label={`勉強した時間 ${formatDuration(ms)}`}>
                   {formatClock(ms)}
                 </span>
                 {status === 'paused' && <span className="mt-1 text-sm font-semibold text-secondary">休憩中</span>}
@@ -135,32 +140,32 @@ export function HomeTimer({
 
             <div className="flex w-full max-w-xs flex-col gap-2">
               {status === 'idle' && (
-                <Button className="w-full !rounded-full !bg-[#2f8cff] disabled:!bg-disabled" onClick={() => update(startTimer(Date.now(), todayJST()))}>
+                <Button className="w-full" onClick={() => update(startTimer(Date.now(), todayJST()))}>
                   勉強する
                 </Button>
               )}
               {status === 'running' && state && (
                 <div className="flex gap-2">
-                  <Button variant="plain" className="flex-1 !rounded-full border-[3px] border-[#2f8cff] bg-white" onClick={() => update(pauseTimer(state, Date.now()))}>
+                  <Button variant="secondary" className="flex-1" onClick={() => update(pauseTimer(state, Date.now()))}>
                     休憩
                   </Button>
-                  <Button className="flex-1 !rounded-full !bg-[#2f8cff]" onClick={() => update(finishTimer(state, Date.now()))}>
+                  <Button className="flex-1" onClick={() => update(finishTimer(state, Date.now()))}>
                     おわる
                   </Button>
                 </div>
               )}
               {status === 'paused' && state && (
                 <div className="flex gap-2">
-                  <Button className="flex-1 !rounded-full !bg-[#2f8cff]" onClick={() => update(resumeTimer(state, Date.now()))}>
+                  <Button className="flex-1" onClick={() => update(resumeTimer(state, Date.now()))}>
                     勉強する
                   </Button>
-                  <Button variant="plain" className="flex-1 !rounded-full border-[3px] border-[#2f8cff] bg-white" onClick={() => update(finishTimer(state, Date.now()))}>
+                  <Button variant="secondary" className="flex-1" onClick={() => update(finishTimer(state, Date.now()))}>
                     おわる
                   </Button>
                 </div>
               )}
               {status === 'finished' && minutes === null && (
-                <Button className="w-full !rounded-full !bg-[#2f8cff] disabled:!bg-disabled" onClick={() => update(null)}>
+                <Button className="w-full" onClick={() => update(null)}>
                   OK
                 </Button>
               )}
@@ -186,12 +191,14 @@ export function HomeTimer({
             {certs.length === 0 && (
               <div className="flex w-full max-w-xs flex-col items-center gap-1.5">
                 <p className="text-xs text-[#4f7a99]">記録するには、目指す資格の登録が必要です</p>
-                <AddCertButton className="w-full !rounded-full !bg-white !text-[#2f8cff] border-[3px] border-[#2f8cff]" />
+                <AddCertButton variant="secondary" className="w-full" />
               </div>
             )}
           </>
         )}
       </section>
+
+      {summary && <HomeSummaryCard summary={summary} />}
 
       {state?.status === 'finished' && minutes !== null && sheetKey > 0 && (
         <RecordSheet

@@ -410,7 +410,7 @@ export type Database = {
       };
       class_overdue_counts: { Args: { p_class: string }; Returns: { student_id: string; overdue: number }[] };
       schedule_counts: {
-        Args: { p_student: string; p_cert?: string | null; p_until?: string | null };
+        Args: { p_student: string; p_cert?: string | null; p_until?: string | null; p_from?: string | null };
         Returns: { done: number; total: number }[];
       };
       set_schedule_task_done: { Args: { p_task: string; p_done: boolean }; Returns: undefined };
