@@ -46,6 +46,34 @@ function Err({ message }: { message?: string }) {
   ) : null;
 }
 
+/**
+ * 選んだらすぐ保存する欄。画面にはすぐ反映し、保存に失敗したら元の値に戻してエラーを出す。
+ * 保存中にもう一度選ばれたら、その選択は受け付けない（順番が入れ替わって古い値が残らないように）。
+ */
+function useAutoSave<T>(initial: T, save: (v: T) => Promise<SettingsState>, fallback: string) {
+  const [value, setValue] = useState(initial);
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const toast = useToast();
+  async function change(next: T, message: string) {
+    if (pending) return;
+    const prev = value;
+    setValue(next);
+    setError(undefined);
+    setPending(true);
+    try {
+      const r = await call(() => save(next), fallback);
+      if (r.error) {
+        setValue(prev);
+        setError(r.error);
+      } else toast.show(message);
+    } finally {
+      setPending(false);
+    }
+  }
+  return { value, change, error, pending, toastNode: toast.node };
+}
+
 export function DisplayNameForm({ initial }: { initial: string }) {
   const [name, setName] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -82,7 +110,9 @@ export function DisplayNameForm({ initial }: { initial: string }) {
           <TextField label="表示名" value={name} onChange={(e) => setName(e.target.value)} required maxLength={50} />
           <UnsavedNotice show={dirty} />
           <Err message={error} />
-          <Button type="submit" disabled={pending || !dirty} className="w-full">変更</Button>
+          {dirty && (
+            <Button type="submit" disabled={pending} className="w-full">保存</Button>
+          )}
         </form>
       </ListGroup>
       {toast.node}
@@ -91,53 +121,28 @@ export function DisplayNameForm({ initial }: { initial: string }) {
 }
 
 export function ShareStudyTimeForm({ initial }: { initial: boolean }) {
-  const [on, setOn] = useState(initial);
-  const [saved, setSaved] = useState(initial);
-  const dirty = on !== saved;
-  useReportUnsaved('share-study-time', dirty);
-  const [error, setError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const toast = useToast();
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError(undefined);
-    try {
-      const r = await call(() => updateShareStudyTime({}, formOf({ share: on ? '1' : '0' })), '保存できませんでした。もう一度お試しください');
-      if (r.error) setError(r.error);
-      else {
-        setSaved(on);
-        toast.show(on ? 'みんなの記録に公開しました' : '公開をやめました');
-      }
-    } finally {
-      setPending(false);
-    }
-  }
-
+  const share = useAutoSave(initial, (on: boolean) => updateShareStudyTime({}, formOf({ share: on ? '1' : '0' })), '保存できませんでした。もう一度お試しください');
   return (
     <>
       <ListGroup
         title="みんなの記録"
         footer="公開すると、同じクラスの人に表示名と今週の勉強時間が見えます。選んだペットも表示されます。資格名やメモは見えません。"
       >
-        <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-2 p-4">
           <label className="flex min-h-11 items-center justify-between gap-3">
             <span className="text-base">自分の勉強時間を公開する</span>
             <input
               type="checkbox"
-              checked={on}
-              onChange={(e) => setOn(e.target.checked)}
+              checked={share.value}
+              disabled={share.pending}
+              onChange={(e) => void share.change(e.target.checked, e.target.checked ? 'みんなの記録に公開しました' : '公開をやめました')}
               className="size-6 shrink-0 accent-[var(--color-accent)]"
             />
           </label>
-          <UnsavedNotice show={dirty} />
-          <Err message={error} />
-          <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
-        </form>
+          <Err message={share.error} />
+        </div>
       </ListGroup>
-      {toast.node}
+      {share.toastNode}
     </>
   );
 }
@@ -148,37 +153,17 @@ const MOTION_OPTIONS: { value: PetMotion; label: string }[] = [
 ];
 
 export function PetForm({ initialPet, initialMotion }: { initialPet: string; initialMotion: string }) {
-  const start = { pet: findPet(initialPet).id, motion: initialMotion === 'two' ? 'two' : 'smooth' };
-  const [pet, setPet] = useState(start.pet);
-  const [motion, setMotion] = useState(start.motion);
-  const [saved, setSaved] = useState(start);
-  const dirty = pet !== saved.pet || motion !== saved.motion;
-  useReportUnsaved('pet', dirty);
-  const [error, setError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const toast = useToast();
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError(undefined);
-    try {
-      const r = await call(() => updatePetSettings({}, formOf({ pet_id: pet, pet_motion: motion })), '保存できませんでした。もう一度お試しください');
-      if (r.error) setError(r.error);
-      else {
-        setSaved({ pet, motion });
-        toast.show('ペットを保存しました');
-      }
-    } finally {
-      setPending(false);
-    }
-  }
+  const settings = useAutoSave(
+    { pet: findPet(initialPet).id, motion: initialMotion === 'two' ? 'two' : 'smooth' },
+    (v: { pet: string; motion: string }) => updatePetSettings({}, formOf({ pet_id: v.pet, pet_motion: v.motion })),
+    '保存できませんでした。もう一度お試しください',
+  );
+  const { pet, motion } = settings.value;
 
   return (
     <>
-      <ListGroup footer="ホーム画面で、勉強中に動きます。">
-        <form onSubmit={submit} className="flex flex-col gap-4 p-4">
+      <ListGroup footer="ホーム画面で、勉強中に動きます。選ぶとすぐ保存されます。">
+        <div className="flex flex-col gap-4 p-4">
           <div className="grid grid-cols-3 gap-2" role="group" aria-label="ペットを選ぶ">
             {PETS.map((p) => {
               const on = pet === p.id;
@@ -186,7 +171,7 @@ export function PetForm({ initialPet, initialMotion }: { initialPet: string; ini
                 <button
                   key={p.id}
                   type="button"
-                  onClick={() => setPet(p.id)}
+                  onClick={() => !on && void settings.change({ pet: p.id, motion }, 'ペットを変えました')}
                   aria-pressed={on}
                   aria-label={p.name}
                   className={`press flex flex-col items-center rounded-field bg-ground py-1 ${on ? 'ring-2 ring-accent' : ''}`}
@@ -207,9 +192,9 @@ export function PetForm({ initialPet, initialMotion }: { initialPet: string; ini
                   <button
                     key={o.value}
                     type="button"
-                    onClick={() => setMotion(o.value)}
+                    onClick={() => !on && void settings.change({ pet, motion: o.value }, '動き方を変えました')}
                     aria-pressed={on}
-                    className={`press min-h-11 flex-1 rounded-field px-3 text-[15px] font-semibold ${on ? 'bg-accent text-white' : 'bg-ground text-ink'}`}
+                    className={`press min-h-11 flex-1 rounded-full px-3 text-[15px] font-semibold ${on ? 'bg-accent text-white' : 'bg-ground text-ink'}`}
                   >
                     {o.label}
                   </button>
@@ -217,12 +202,10 @@ export function PetForm({ initialPet, initialMotion }: { initialPet: string; ini
               })}
             </div>
           </div>
-          <UnsavedNotice show={dirty} />
-          <Err message={error} />
-          <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
-        </form>
+          <Err message={settings.error} />
+        </div>
       </ListGroup>
-      {toast.node}
+      {settings.toastNode}
     </>
   );
 }
@@ -233,49 +216,30 @@ export function WeeklyGoalForm({ initial }: { initial: number }) {
   const start = options.some((o) => o.value === initial)
     ? initial
     : options.reduce((a, b) => (Math.abs(b.value - initial) < Math.abs(a.value - initial) ? b : a)).value;
-  const [value, setValue] = useState(String(start));
-  const [saved, setSaved] = useState(String(start));
-  const dirty = value !== saved;
-  useReportUnsaved('weekly-goal', dirty);
-  const [error, setError] = useState<string>();
-  const [pending, setPending] = useState(false);
-  const toast = useToast();
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pending) return;
-    setPending(true);
-    setError(undefined);
-    try {
-      const r = await call(() => updateWeeklyGoal({}, formOf({ weekly_goal_minutes: value })), '目標を保存できませんでした');
-      if (r.error) setError(r.error);
-      else {
-        setSaved(value);
-        toast.show('週の目標を保存しました');
-      }
-    } finally {
-      setPending(false);
-    }
-  }
+  const goal = useAutoSave(String(start), (v: string) => updateWeeklyGoal({}, formOf({ weekly_goal_minutes: v })), '目標を保存できませんでした');
 
   return (
     <>
-    <ListGroup title="週の目標" footer="ホームの輪（勉強時間）の目標になります。">
-      <form onSubmit={submit} className="flex flex-col gap-3 p-4">
+    <ListGroup title="週の目標" footer="ホームと進捗の輪（勉強時間）の目標になります。選ぶとすぐ保存されます。">
+      <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="weekly-goal" className="text-[13px] font-semibold text-secondary">1週間の勉強時間</label>
-          <select id="weekly-goal" value={value} onChange={(e) => setValue(e.target.value)} className={fieldClass}>
+          <select
+            id="weekly-goal"
+            value={goal.value}
+            disabled={goal.pending}
+            onChange={(e) => void goal.change(e.target.value, '週の目標を保存しました')}
+            className={fieldClass}
+          >
             {options.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
         </div>
-        <UnsavedNotice show={dirty} />
-        <Err message={error} />
-        <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
-      </form>
+        <Err message={goal.error} />
+      </div>
     </ListGroup>
-    {toast.node}
+    {goal.toastNode}
     </>
   );
 }

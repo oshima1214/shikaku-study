@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { generateSchedule, toggleScheduleTask } from '@/app/(student)/schedule/ai-actions';
-import { dayState, monthGrid, scheduleSummary, tasksOn, type DayState, type ScheduleTask } from '@/lib/schedule/view';
+import { dayState, monthGrid, scheduleSummary, tasksOn, weekOf, type DayState, type ScheduleTask } from '@/lib/schedule/view';
 import { setExamDate } from '@/app/(student)/settings/actions';
 import { AddCertButton } from '../certs/AddCertButton';
 import { Button } from '../ui/Button';
@@ -31,6 +31,10 @@ const WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 function md(day: string): string {
   const [, m, d] = day.split('-').map(Number);
   return `${m}/${d}`;
+}
+function shiftDay(day: string, delta: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
 }
 function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number);
@@ -133,6 +137,8 @@ export function AiScheduleView({
 }) {
   const toast = useToast();
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [calView, setCalView] = useState<'week' | 'month'>('week');
+  const [weekAnchor, setWeekAnchor] = useState(today);
   const [selectedDay, setSelectedDay] = useState(today);
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
   const [generating, setGenerating] = useState(false);
@@ -279,17 +285,72 @@ export function AiScheduleView({
 
       {hasSchedule && (
         <>
-          {/* 月のカレンダー */}
+          {/* その日のやること */}
+          <section aria-labelledby="day-tasks" className="px-4">
+            <h2 id="day-tasks" className="px-4 pb-1.5 text-[13px] font-semibold text-secondary">
+              {selectedDay === today ? `今日やること（${md(today)}）` : `${md(selectedDay)} にやること`}
+            </h2>
+            <div className="overflow-hidden rounded-list bg-card">
+              {dayTasks.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-secondary">
+                  {selectedDay === today ? '今日はお休みの日です' : 'この日のやることはありません'}
+                </p>
+              ) : (
+                dayTasks.map((t) => (
+                  <label
+                    key={t.id}
+                    className={`flex min-h-11 items-center gap-3 border-b-[0.5px] border-separator px-4 py-2.5 last:border-b-0 ${readOnly ? '' : 'cursor-pointer'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={t.done_at !== null}
+                      disabled={readOnly}
+                      onChange={() => void toggle(t)}
+                      className="size-5 shrink-0 accent-[var(--color-accent)]"
+                    />
+                    <span className={`min-w-0 flex-1 break-words ${t.done_at !== null ? 'text-secondary line-through' : ''}`}>{t.title}</span>
+                  </label>
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* カレンダー（初めは週、「月で見る」で月） */}
           <div className="px-4">
             <Card className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <button type="button" onClick={() => setMonth((m) => shiftMonth(m, -1))} aria-label="前の月" className="press flex size-11 items-center justify-center rounded-full">
+                <button
+                  type="button"
+                  onClick={() => (calView === 'week' ? setWeekAnchor((d) => shiftDay(d, -7)) : setMonth((m) => shiftMonth(m, -1)))}
+                  aria-label={calView === 'week' ? '前の週' : '前の月'}
+                  className="press flex size-11 items-center justify-center rounded-full"
+                >
                   <Icon name="chevronRight" size={18} strokeWidth={2.5} className="rotate-180" />
                 </button>
-                <span className="font-bold">
-                  {Number(month.slice(0, 4))}年{Number(month.slice(5))}月
+                <span className="flex flex-col items-center">
+                  <span className="font-bold">
+                    {calView === 'week'
+                      ? `${md(weekOf(weekAnchor)[0])}〜${md(weekOf(weekAnchor)[6])}`
+                      : `${Number(month.slice(0, 4))}年${Number(month.slice(5))}月`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (calView === 'week') setMonth(weekAnchor.slice(0, 7));
+                      else setWeekAnchor(selectedDay);
+                      setCalView((v) => (v === 'week' ? 'month' : 'week'));
+                    }}
+                    className="min-h-8 text-xs font-semibold text-accent"
+                  >
+                    {calView === 'week' ? '月で見る' : '週で見る'}
+                  </button>
                 </span>
-                <button type="button" onClick={() => setMonth((m) => shiftMonth(m, 1))} aria-label="次の月" className="press flex size-11 items-center justify-center rounded-full">
+                <button
+                  type="button"
+                  onClick={() => (calView === 'week' ? setWeekAnchor((d) => shiftDay(d, 7)) : setMonth((m) => shiftMonth(m, 1)))}
+                  aria-label={calView === 'week' ? '次の週' : '次の月'}
+                  className="press flex size-11 items-center justify-center rounded-full"
+                >
                   <Icon name="chevronRight" size={18} strokeWidth={2.5} />
                 </button>
               </div>
@@ -304,7 +365,7 @@ export function AiScheduleView({
                   </tr>
                 </thead>
                 <tbody>
-                  {monthGrid(month).map((week, wi) => (
+                  {(calView === 'week' ? [weekOf(weekAnchor)] : monthGrid(month)).map((week, wi) => (
                     <tr key={wi}>
                       {week.map((day, di) => {
                         if (!day) return <td key={di} />;
@@ -344,35 +405,6 @@ export function AiScheduleView({
             </Card>
           </div>
 
-          {/* その日のやること */}
-          <section aria-labelledby="day-tasks" className="px-4">
-            <h2 id="day-tasks" className="px-4 pb-1.5 text-[13px] font-semibold text-secondary">
-              {selectedDay === today ? `今日やること（${md(today)}）` : `${md(selectedDay)} にやること`}
-            </h2>
-            <div className="overflow-hidden rounded-list bg-card">
-              {dayTasks.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-secondary">
-                  {selectedDay === today ? '今日はお休みの日です' : 'この日のやることはありません'}
-                </p>
-              ) : (
-                dayTasks.map((t) => (
-                  <label
-                    key={t.id}
-                    className={`flex min-h-11 items-center gap-3 border-b-[0.5px] border-separator px-4 py-2.5 last:border-b-0 ${readOnly ? '' : 'cursor-pointer'}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={t.done_at !== null}
-                      disabled={readOnly}
-                      onChange={() => void toggle(t)}
-                      className="size-5 shrink-0 accent-[var(--color-accent)]"
-                    />
-                    <span className={`min-w-0 flex-1 break-words ${t.done_at !== null ? 'text-secondary line-through' : ''}`}>{t.title}</span>
-                  </label>
-                ))
-              )}
-            </div>
-          </section>
         </>
       )}
 

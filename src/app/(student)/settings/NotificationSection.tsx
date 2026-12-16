@@ -301,7 +301,9 @@ export function NotificationSection({ initial }: { initial: NotificationSettings
           </div>
           <UnsavedNotice show={dirty} />
           <Err message={saveError} />
-          <Button type="submit" disabled={pending || !dirty} className="w-full">保存</Button>
+          {dirty && (
+            <Button type="submit" disabled={pending} className="w-full">保存</Button>
+          )}
         </form>
       </ListGroup>
       {toast.node}
