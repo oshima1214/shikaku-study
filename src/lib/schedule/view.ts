@@ -57,3 +57,10 @@ export function scheduleSummary(
 export function tasksOn(tasks: ScheduleTask[], day: string): ScheduleTask[] {
   return tasks.filter((t) => t.due_on === day).sort((a, b) => a.position - b.position);
 }
+
+/** その日を含む、日曜はじまりの7日（カレンダーの週の表示） */
+export function weekOf(day: string): string[] {
+  const [y, m, d] = day.split('-').map(Number);
+  const start = Date.UTC(y, m - 1, d) - new Date(Date.UTC(y, m - 1, d)).getUTCDay() * 86_400_000;
+  return Array.from({ length: 7 }, (_, i) => new Date(start + i * 86_400_000).toISOString().slice(0, 10));
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayState, monthGrid, scheduleSummary, tasksOn, type ScheduleTask } from './view';
+import { dayState, monthGrid, scheduleSummary, tasksOn, weekOf, type ScheduleTask } from './view';
 
 const task = (o: Partial<ScheduleTask> & { id: string; due_on: string }): ScheduleTask => ({
   certification_id: 'c',
@@ -58,5 +58,13 @@ describe('tasksOn', () => {
   it('その日のやることを position 順に', () => {
     const tasks = [task({ id: 'b', due_on: today, position: 1 }), task({ id: 'x', due_on: '2026-12-12' }), task({ id: 'a', due_on: today })];
     expect(tasksOn(tasks, today).map((t) => t.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('weekOf', () => {
+  it('その日を含む日曜はじまりの7日（月をまたいでもよい）', () => {
+    expect(weekOf('2026-12-16')).toEqual(['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19']);
+    expect(weekOf('2026-12-31')).toEqual(['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(weekOf('2026-12-13')[0]).toBe('2026-12-13');
   });
 });
